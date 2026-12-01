@@ -52,6 +52,7 @@ pre{margin:0 0 12px;padding:14px;background:var(--code);color:var(--codeink);bor
 .tl{font-size:17px;line-height:1.55;margin:0 0 12px}.done-s{text-align:center;margin-top:50px}.done-s .big{font-size:70px}
 .done-s h2{margin:8px 0}.done-s p{color:var(--mute);margin:4px 0 18px}
 </style>
+<script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
 </head>
 <body>
 <main id="app"></main>
@@ -189,13 +190,13 @@ function check(){var x=L.l.x[L.n],ok;
  if(x.k==="mc")ok=L.sel===x.a;
  if(x.k==="fill")ok=L.f.join("|")===x.a.join("|");
  if(x.k==="order")ok=L.pick.every(function(o,j){return o.i===j});
- var fb=$("#fb");fb.className="fb "+(ok?"ok":"bad");L.ch=true;
+ var fb=$("#fb");fb.className="fb "+(ok?"ok":"bad");window.SFX?.play(ok?"good":(S.hearts<=1?"lose":"bad"));L.ch=true;
  if(ok){if(L.first!==false)S.xp+=10,L.gain+=10;$("#fm").textContent="🦊 Correct!"}
  else{S.hearts--;L.ok=false;L.first=false;$("#fm").textContent=S.hearts>0?"🦊 Not quite. Try again.":"🦊 Out of hearts."}
  $("#chk").innerHTML=ok||S.hearts<=0?"➜":"↺";$("#chk").setAttribute("aria-label",ok?"Continue":S.hearts<=0?"Leave lesson":"Try again");L.res=ok;
  document.querySelectorAll(".opt,.chip,.blank").forEach(function(b){b.disabled=true})}
 function next(){if(L.res){L.first=undefined;L.n++;if(L.n>=L.l.x.length)return fin();ex()}else if(S.hearts<=0){S.hearts=5;home()}else{var k=L.n;ex()}}
-function fin(){var d=S.done[S.tab];if(L.i===d)S.done[S.tab]++;S.streak=Math.max(S.streak,1)+(L.counted?0:0);if(!S.did){S.did=1}else S.streak++;
+function fin(){window.SFX?.play('win');var d=S.done[S.tab];if(L.i===d)S.done[S.tab]++;S.streak=Math.max(S.streak,1)+(L.counted?0:0);if(!S.did){S.did=1}else S.streak++;
  $("#app").innerHTML=bar()+'</div><div class="done-s"><div class="big">🎉</div><h2>'+L.l.t+' complete</h2><p>+'+L.gain+' XP'+(S.streak?' · 🔥 '+S.streak+' day streak':'')+'</p><button class="ib go" id="home" aria-label="Back to lessons" title="Lessons">➜</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;var D=b.dataset;
  if(b.id==="info"){var h=$("#hint"),o=h.hidden;h.hidden=!o;b.setAttribute("aria-expanded",o)}

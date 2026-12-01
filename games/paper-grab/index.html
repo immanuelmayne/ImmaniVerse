@@ -30,7 +30,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #shop em{font-style:normal;opacity:.7;font-size:12px}
 #mm{position:fixed;top:auto;right:auto;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:110px;height:110px;border-radius:10px;border:1px solid var(--line);background:var(--chip);pointer-events:none}
 [hidden]{display:none!important}
-</style></head><body>
+</style><script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
+</head><body>
 <canvas id="c"></canvas>
 <div class="hud">
   <div><div class="chip score" id="sc">0%</div><div class="chip" id="cn" style="margin-top:6px">🪙 0</div><div class="chip lb" id="lb"></div></div>
@@ -75,10 +76,10 @@ function spawn(id,bot){
 function init(){own=new Uint8Array(N*N);trl=new Uint8Array(N*N);P=[];spawn(1,false);P[0].dx=1;P[0].dy=0;for(let i=2;i<=6;i++)spawn(i,true);over=false;best=0;document.getElementById('over').hidden=true;}
 function die(p,by){
   if(!p.alive)return;if(p.id===1&&shieldT>0)return;p.alive=false;
-  if(by&&by.id===1&&p.id!==1){S.coins+=20;save()}
+  if(by&&by.id===1&&p.id!==1){S.coins+=20;save();window.SFX?.play('hit')}
   for(const i of p.tr)trl[i]=0;p.tr=[];
   let n=0;for(let i=0;i<N*N;i++)if(own[i]===p.id){own[i]=by?by.id:0;n++}if(by&&by.id===1&&p.id!==1){S.coins+=Math.round(n/3);save()}
-  if(p.id===1){over=true;document.getElementById('ot').textContent='Best territory '+best.toFixed(1)+'%';document.getElementById('over').hidden=false;}
+  if(p.id===1){over=true;window.SFX?.play('lose');document.getElementById('ot').textContent='Best territory '+best.toFixed(1)+'%';document.getElementById('over').hidden=false;}
   else p.respawn=80;
 }
 function capture(p){
@@ -91,7 +92,7 @@ function capture(p){
     if(trl[i]&&trl[i]!==p.id)die(P[trl[i]-1],p);
     own[i]=p.id;n++;
   }
-  if(p.id===1){S.coins+=Math.max(1,Math.round(n/3));save()}
+  if(p.id===1){S.coins+=Math.max(1,Math.round(n/3));save();window.SFX?.play('capture')}
 }
 function ai(p){
   const inside=own[p.y*N+p.x]===p.id;
@@ -118,7 +119,7 @@ function step(p){
   if(own[i]===p.id){if(p.tr.length)capture(p)}
   else if(!trl[i]){trl[i]=p.id;p.tr.push(i)}
 }
-function steer(dx,dy){const p=P[0];if(!p.alive||(dx===-p.dx&&dy===-p.dy))return;p.nd=[dx,dy]}
+function steer(dx,dy){const p=P[0];if(!p.alive||(dx===-p.dx&&dy===-p.dy))return;p.nd=[dx,dy];window.SFX?.play('tick')}
 addEventListener('keydown',e=>{const pk={'1':'boost','2':'shield','3':'bomb'}[e.key];if(pk){usePw(pk);return}const m={ArrowRight:[1,0],d:[1,0],ArrowLeft:[-1,0],a:[-1,0],ArrowDown:[0,1],s:[0,1],ArrowUp:[0,-1],w:[0,-1]}[e.key];if(m){steer(m[0],m[1]);e.preventDefault()}});
 let sx=0,sy=0;
 addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -138,7 +139,7 @@ function usePw(id){
   const p=P[0];if(over||paused||!p.alive||S.pw[id]<1)return;
   if(id==='boost')boostT=70;else if(id==='shield')shieldT=110;
   else for(let j=-7;j<=7;j++)for(let k=-7;k<=7;k++){if(j*j+k*k>49)continue;const x=p.x+k,y=p.y+j;if(x<0||y<0||x>=N||y>=N)continue;const i=y*N+x;if(trl[i]&&trl[i]!==1)die(P[trl[i]-1],p);own[i]=1}
-  S.pw[id]--;save();ui();
+  S.pw[id]--;save();ui();window.SFX?.play('power');
 }
 function renderShop(){
   $('shop').innerHTML='<div class="sh">Shop <span>🪙 '+S.coins+'</span><button class="ib" id="sx" title="Close" aria-label="Close">✕</button></div>'+
@@ -170,7 +171,7 @@ $('shop').onclick=e=>{
   if(b.id==='sx'){toggleShop(false);return}
   if(b.dataset.k){const s=SK.find(x=>x.id===b.dataset.k);if(!S.skins.includes(s.id)){S.coins-=s.p;S.skins.push(s.id)}S.skin=s.id}
   else if(b.dataset.w){const w=PW.find(x=>x.id===b.dataset.w);S.coins-=w.p;S.pw[w.id]++}
-  save();renderShop();ui();
+  save();renderShop();ui();window.SFX?.play('coin');
 };
 ui();
 

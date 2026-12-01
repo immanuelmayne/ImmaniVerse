@@ -44,6 +44,7 @@ h1{font-size:20px;margin:0;flex:1}
 .hint{font-size:13px;color:var(--muted)}
 a.ib{text-decoration:none}
 </style>
+<script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
 </head>
 <body>
 <div class="app">
@@ -250,8 +251,8 @@ function conflicts(){
 }
 function mark(){const b=conflicts();for(let i=0;i<N*N;i++){const e=$('c'+i);if(e)e.style.background=b.has(i)?'color-mix(in srgb,var(--bad) 50%,var(--cell))':'';}return b;}
 function render(){drawGrid();mark();}
-function checkWin(){if(cur.every(x=>x>=0)&&mark().size===0){done=true;clearInterval(timer);drawPanel();}}
-function select(i){if(done||given.includes(i))return;cur[i]=cur[i]===1?-1:cur[i]+1;render();checkWin();stats();}
+function checkWin(){if(cur.every(x=>x>=0)&&mark().size===0){done=true;window.SFX?.play('win');clearInterval(timer);drawPanel();}}
+function select(i){if(done||given.includes(i))return;window.SFX?.play('tick');cur[i]=cur[i]===1?-1:cur[i]+1;render();checkWin();stats();}
 function stats(){$('stats').textContent=`💡 ${hints}  🧮 ${solved}✓ ${wrong}✗  ⏱ ${time()}`;}
 function drawPanel(){
   const p=$('panel');
@@ -260,13 +261,13 @@ function drawPanel(){
   p.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>answer(+b.dataset.v));
   $('hb').onclick=useHint;
 }
-function answer(v){if(v===prob.a){hints++;solved++;}else wrong++;prob=problem(grade);drawPanel();stats();}
+function answer(v){window.SFX?.play(v===prob.a?'good':'bad');if(v===prob.a){hints++;solved++;}else wrong++;prob=problem(grade);drawPanel();stats();}
 function useHint(){
   if(hints<=0||done)return;
   let c=[];for(let i=0;i<N*N;i++)if(!given.includes(i)&&cur[i]>=0&&cur[i]!==sol[i])c.push(i);
   if(!c.length)for(let i=0;i<N*N;i++)if(cur[i]<0)c.push(i);
   if(!c.length)return;
-  const i=pick(c);cur[i]=sol[i];hints--;render();checkWin();if(!done)drawPanel();stats();
+  const i=pick(c);cur[i]=sol[i];hints--;window.SFX?.play('pop');render();checkWin();if(!done)drawPanel();stats();
 }
 function newGame(){
   clearInterval(timer);

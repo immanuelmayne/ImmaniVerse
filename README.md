@@ -35,6 +35,7 @@ Each new build is downloaded in the background the next time the device is onlin
 - `play.html` – runs a game inside the site, with a bar to go back, go full screen or open the game alone
 - `games.js` – the list (add a game or learning app here, with `category: 'Game'` or `'Educational'`)
 - `games/<id>/index.html` – the games that live in this repository
+- `vendor/sfx.js` – sound effects for the games that had none (made in the browser, no music); the 🔊 button in the ImmaniVerse bar mutes them
 - `vendor/three-r128.min.js` – three.js r128 (MIT licence), used by the 3D games
 - `img/` – logo and game screenshots
 - `sw.js`, `offline.js`, `manifest.webmanifest` – offline play and the home-screen app

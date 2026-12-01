@@ -30,6 +30,7 @@ canvas{width:100%;height:100%;display:block}
 #over.show{display:flex}
 #over h2{margin:0;font-size:28px}
 </style>
+<script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
 </head>
 <body>
 <div id="hud">
@@ -102,13 +103,13 @@ function addObs(){
   if(m.position.x===0||r<.6)m.position.x=x;m.position.z=z;o.m=m;S.add(m);obs.push(o)}
 
 function reset(){
-  obs.forEach(o=>S.remove(o.m));obs=[];dist=0;speed=0;px=tx=0;spawnLeft=40;run=true;paused=false;shake=0;
+  window.SFX?.play('start');obs.forEach(o=>S.remove(o.m));obs=[];dist=0;speed=0;px=tx=0;spawnLeft=40;run=true;paused=false;shake=0;
   $('over').classList.remove('show');$('pz').textContent='⏸'}
 
 function crash(){
-  run=false;shake=.6;const m=Math.floor(dist);const nb=m>best&&m>0;
+  window.SFX?.play('crash');run=false;shake=.6;const m=Math.floor(dist);const nb=m>best&&m>0;
   if(nb){best=m;try{localStorage.setItem('td3_best',best)}catch(e){}$('bs').textContent='Best '+best}
-  $('ot').textContent=nb?'New best!':'Crash!';$('os').textContent=m+' m driven';$('over').classList.add('show')}
+  $('ot').textContent=nb?'New best!':'Crash!';if(nb)setTimeout(()=>window.SFX?.play('win'),600);$('os').textContent=m+' m driven';$('over').classList.add('show')}
 
 let last=performance.now();
 function frame(now){
@@ -133,7 +134,7 @@ function frame(now){
     if(spawnLeft<=0){addObs();spawnLeft=Math.max(14,46-dist*.012)*(.7+Math.random()*.6)}
     for(const o of obs)o.m.position.z+=(speed-o.v)*dt;
     for(let i=obs.length-1;i>=0;i--){const o=obs[i];
-      if(o.m.position.z>12||o.m.position.z<-200){S.remove(o.m);obs.splice(i,1);continue}
+      if(o.m.position.z>12||o.m.position.z<-200){if(o.m.position.z>12)window.SFX?.play('pass');S.remove(o.m);obs.splice(i,1);continue}
       if(Math.abs(o.m.position.x-px)<(o.w+PW)/2*.88&&Math.abs(o.m.position.z)<(o.l+PL)/2*.88){crash();break}}
     dashes.position.z=(dashes.position.z+speed*dt)%6;
     for(const t of trees){t.position.z+=speed*dt;if(t.position.z>10)t.position.z-=200}
@@ -152,11 +153,11 @@ function frame(now){
 
 function hold(el,on,off){const d=e=>{e.preventDefault();on();el.classList.add('on')},u=()=>{off();el.classList.remove('on')};
   el.addEventListener('pointerdown',d);['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,u))}
-hold($('gas'),()=>gas=1,()=>gas=0);hold($('brk'),()=>brk=1,()=>brk=0);
+hold($('gas'),()=>{gas=1;window.SFX?.play('rev')},()=>gas=0);hold($('brk'),()=>{brk=1;window.SFX?.play('brake')},()=>brk=0);
 function mapX(e){const r=cv.getBoundingClientRect();return((e.clientX-r.left)/r.width-.5)*RW*1.15}
 cv.addEventListener('pointerdown',e=>{tx=mapX(e);cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(e.buttons)tx=mapX(e)});
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')togglePause();if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{if(!e.repeat&&/^(ArrowUp|w)$/.test(e.key))window.SFX?.play('rev');if(!e.repeat&&/^(ArrowDown|s)$/.test(e.key))window.SFX?.play('brake');keys[e.key]=true;if(e.key===' ')togglePause();if(e.key.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key]=false});
 function togglePause(){if(!run)return;paused=!paused;$('pz').textContent=paused?'▶':'⏸'}
 $('pz').onclick=togglePause;

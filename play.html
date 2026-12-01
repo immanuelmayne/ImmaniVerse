@@ -29,10 +29,13 @@
   <nav class="bar">
     <a class="home" href="./" title="Back to ImmaniVerse"><img src="img/logo.svg" alt=""><span class="label">ImmaniVerse</span></a>
     <div class="title" id="title"></div>
+    <button id="snd" type="button" title="Mute sound effects">🔊</button>
     <button id="fs" type="button" title="Full screen">⛶<span class="label"> Full screen</span></button>
     <a id="solo" target="_blank" rel="noopener" title="Open the game in its own tab">↗<span class="label"> Open alone</span></a>
   </nav>
   <iframe id="game" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+  <script src="vendor/sfx.js"></script>
+  <script>SFX.clicks()</script>
   <script src="games.js"></script>
   <script>
     const id = new URLSearchParams(location.search).get('game');
@@ -47,6 +50,11 @@
       document.getElementById('solo').href = g.src;
       frame.addEventListener('load', () => frame.focus());
       try { localStorage.setItem('immaniverse:last', g.id); } catch {}
+      const snd = document.getElementById('snd');
+      const isMuted = () => { try { return localStorage.getItem('immaniverse:muted') === '1'; } catch { return false; } };
+      const showSnd = () => { snd.textContent = isMuted() ? '🔇' : '🔊'; snd.title = isMuted() ? 'Turn sound effects on' : 'Mute sound effects'; };
+      snd.onclick = () => { try { localStorage.setItem('immaniverse:muted', isMuted() ? '0' : '1'); } catch {} showSnd(); SFX.play('click'); };
+      showSnd();
       document.getElementById('fs').onclick = () => {
         const el = document.documentElement;
         if (document.fullscreenElement) document.exitFullscreen();

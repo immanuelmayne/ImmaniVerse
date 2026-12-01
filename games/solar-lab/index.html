@@ -37,7 +37,8 @@ td{padding:3px 0;border-top:1px solid var(--line);font-size:14px}td:last-child{t
 #tip{white-space:pre-line;line-height:1.5;position:fixed;z-index:50;max-width:270px;background:var(--fg);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;display:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #p2{display:none}
 @media(max-width:700px){.grid{display:block}.grid>.card+.card{margin-top:12px}.sky canvas{max-height:30vh;width:auto}.sky .k{display:none}}
-</style></head><body><div class="wrap">
+</style><script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
+</head><body><div class="wrap">
 <header><h1 id="ttl">Eclipse Lab</h1><span id="hi"></span><button class="ic" id="t1" title="Eclipse Lab"></button><button class="ic" id="t2" title="Solar Sandbox"></button><button class="ic" id="ra" title="Reset everything"></button></header>
 
 <section id="p1">
@@ -165,11 +166,11 @@ const ug=g.createRadialGradient(cx,cy,G.Ru*z*.4,cx,cy,G.Ru*z);ug.addColorStop(0,
 g.strokeStyle='rgba(255,255,255,.2)';g.beginPath();g.arc(mx,my,R,0,7);g.stroke();
 g.font='13px system-ui,sans-serif';g.textAlign='center';g.fillStyle='rgba(255,180,130,.9)';g.fillText('Umbra',cx,cy-G.Ru*z-6);g.fillStyle='rgba(180,190,230,.9)';g.fillText('Penumbra',cx,cy-G.Rp*z-6);
 $('skycap').textContent='Moon crossing Earth’s shadow. Umbra radius '+G.Ru.toFixed(2)+'°, penumbra '+G.Rp.toFixed(2)+'°.'}}
-const rows=[];rows.cb=()=>render();let ORB=null;
+const rows=[];rows.cb=()=>render();let ORB=null,lastT=0;
 const phiNow=()=>wrap(S.theta-base());
 function peak(){let bq=0,bs=1e9;for(let q=-6;q<=6;q+=.005){const s=Math.hypot(q,beta(base()+q));if(s<bs){bs=s;bq=q}}return bq}
 function render(){
-const G=geo(),phi=phiNow(),st=classify(S.mode,phi,beta(S.theta),G);
+const G=geo(),phi=phiNow(),st=classify(S.mode,phi,beta(S.theta),G);if(st.t!==lastT){if(st.t>lastT)window.SFX?.play(st.t===3?'chime':'tick');lastT=st.t}
 let best={t:-1,mag:0,n:''};for(let q=-4;q<=4;q+=.02){const s=classify(S.mode,q,beta(base()+q),G);if(s.t*10+s.mag>best.t*10+best.mag)best=s}
 drawOrbit(G);drawSky(G,st);
 $('bd').className='badge '+(st.t?'t'+st.t:'');$('bd').textContent=st.n;

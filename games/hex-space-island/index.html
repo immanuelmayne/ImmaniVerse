@@ -40,6 +40,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#05061a;color:var(--in
 .o2{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:16px;padding:5px 12px;margin-top:6px}.ob{flex:1;height:10px;border-radius:6px;background:rgba(128,128,160,.3);overflow:hidden}.ob i{display:block;height:100%;width:100%;border-radius:6px;background:#4fd8ff}#opct{font-size:13px;min-width:38px;text-align:right}
 a.ib{text-decoration:none}.acct{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:6px}.chip{background:var(--card);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--ink)}.acct .ib{width:32px;height:32px;font-size:15px}#modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.5);z-index:20;padding:20px}#modal.show{display:flex}.mbox{background:var(--card);border-radius:18px;padding:16px;width:100%;max-width:340px;color:var(--ink)}.inp{width:100%;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px;background:var(--tile);color:var(--ink);margin-top:8px}.crow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}.crow>span{font-size:16px;width:22px}.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.sw:active{transform:scale(.9)}#nm{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:15px;background:var(--tile);color:var(--ink);margin-right:8px}
 </style>
+<script src="../../vendor/sfx.js"></script><script>SFX.clicks()</script>
 </head>
 <body>
 <div id="app"></div>
@@ -230,7 +231,7 @@ function oxy(dt,t){
   const homeN=mons.filter(m=>m.loc!=='earth').length,earthN=mons.length-homeN;
   if(homeN)S.o2-=(.08+.07*homeN)*Math.max(.5,1-.1*foodN())*(PRO?.6:1)*dt*(mission?.4:1);
   S.o2=clamp(S.o2+.06*earthN*dt,0,100);
-  if(S.o2<=0&&homeN){suf+=dt;if(suf>=20){suf=0;const i=mons.findIndex(m=>m.loc!=='earth'&&!m.fly);if(i>=0){const m=mons.splice(i,1)[0];sc.remove(m.g);S.mons.splice(i,1);save();stats();say('A monster floated away into space 😢');}}}else suf=0;
+  if(S.o2<=0&&homeN){suf+=dt;if(suf>=20){suf=0;const i=mons.findIndex(m=>m.loc!=='earth'&&!m.fly);if(i>=0){const m=mons.splice(i,1)[0];sc.remove(m.g);S.mons.splice(i,1);save();stats();say('A monster floated away into space 😢');window.SFX?.play('lose');}}}else suf=0;
   if(!onEarth&&homeN){if(S.o2<25&&S.o2>0&&warned<1){warned=1;say('⚠️ Oxygen is low! Play a math game or fly to 🌍');}
     if(S.o2<=0&&warned<2){warned=2;say('Out of oxygen! Monsters are suffocating 😨');}}
   if(S.o2>40)warned=0;
@@ -299,11 +300,11 @@ cv.addEventListener('wheel',e=>{rad=clamp(rad+e.deltaY*.01,9,maxR());},{passive:
 function tap(x,y){
   ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1),cam);
   const mh=ray.intersectObjects(mons.map(m=>m.g),true)[0];
-  if(mh){let o=mh.object;while(o&&!o.userData.m)o=o.parent;if(o){const mm=o.userData.m;mm.jt=.6;say((mm.cu.name||'Monster')+': '+['Rawr!','Grrr!','Boo!','Roar!'][rnd(0,3)]+' '+STG[mm.stage]+' · '+Math.round(mm.gr*100)+'% grown');if(!mission&&!PR&&!LS){selMon=mm;ui='monster';home();}return;}}
+  if(mh){let o=mh.object;while(o&&!o.userData.m)o=o.parent;if(o){const mm=o.userData.m;mm.jt=.6;window.SFX?.play('boing');say((mm.cu.name||'Monster')+': '+['Rawr!','Grrr!','Boo!','Roar!'][rnd(0,3)]+' '+STG[mm.stage]+' · '+Math.round(mm.gr*100)+'% grown');if(!mission&&!PR&&!LS){selMon=mm;ui='monster';home();}return;}}
   const oh=ray.intersectObjects(others.map(o=>o.g),true)[0];
-  if(oh){let q=oh.object;while(q&&!others.some(o=>o.g===q))q=q.parent;const o=q&&others.find(o=>o.g===q);if(o){o.jt=.6;if(!o.pat){o.pat=true;S.gems++;stats();say(`${o.name} loves you! 💖 +1 💎 (${NB[o.nb].who}'s pet)`);}else say(`${o.name}: Rawr! (${NB[o.nb].who}'s pet)`);return;}}
+  if(oh){let q=oh.object;while(q&&!others.some(o=>o.g===q))q=q.parent;const o=q&&others.find(o=>o.g===q);if(o){o.jt=.6;window.SFX?.play('boing');if(!o.pat){o.pat=true;S.gems++;stats();say(`${o.name} loves you! 💖 +1 💎 (${NB[o.nb].who}'s pet)`);}else say(`${o.name}: Rawr! (${NB[o.nb].who}'s pet)`);return;}}
   const sh=ray.intersectObjects([school],true)[0];if(sh&&!mission&&!PR&&!LS){ui='lesson';home();say('📖 Welcome to the School! Pick a subject to learn.');return;}
-  const th2=ray.intersectObjects(eTrees,true)[0];if(th2){if(performance.now()>treeCd){treeCd=performance.now()+2000;S.o2=clamp(S.o2+4,0,100);say('🌳 Fresh air packed! +4% 🫧 for the island');}else say('The tree is making more air…');return;}
+  const th2=ray.intersectObjects(eTrees,true)[0];if(th2){if(performance.now()>treeCd){treeCd=performance.now()+2000;S.o2=clamp(S.o2+4,0,100);window.SFX?.play('whoosh');say('🌳 Fresh air packed! +4% 🫧 for the island');}else say('The tree is making more air…');return;}
   const zh=ray.intersectObjects(zones,true)[0];if(zh&&!mission&&!PR&&!LS){start(zh.object.userData.op);return;}
   walkTo();}
 let tt=0;function say(t){$('toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',2200);}
@@ -384,7 +385,7 @@ function humPanel(){return `<div class="card" style="margin-bottom:8px;padding:1
   +row('🧑',SK.map((c,i)=>swb('skin',i,hx(c))).join(''))+row('👕',SHC.map((c,i)=>swb('shirt',i,hx(c))).join(''))+row('💇',HRC.map((c,i)=>swb('hair',i,hx(c))).join(''))+row('👖',PNC.map((c,i)=>swb('pants',i,hx(c))).join(''))+`</div>`;}
 const LISTS={skin:SK,shirt:SHC,hair:HRC,pants:PNC};
 function buyDeco(t,cost){const free=tiles.filter(x=>!x.used);if(S.gems<cost)return say(`You need ${cost} 💎. Try a mission!`);if(!free.length)return say('No free tiles. Grow the island ⬢');
-  const f=free[rnd(0,free.length-1)],d={t,q:f.q,r:f.r};S.gems-=cost;S.decos.push(d);placeDeco(d,0);save();home();say(t==='house'?'New monster house! 🏠 +3 room':'Food court open! 🍔 Less oxygen used');}
+  const f=free[rnd(0,free.length-1)],d={t,q:f.q,r:f.r};S.gems-=cost;S.decos.push(d);placeDeco(d,0);save();home();window.SFX?.play('build');say(t==='house'?'New monster house! 🏠 +3 room':'Food court open! 🍔 Less oxygen used');}
 const LES={
 '+':()=>{const a=rnd(21,68),b=rnd(21,68),at=a-a%10,bt=b-b%10,ao=a%10,bo=b%10;return {t:'Break apart (place value)',q:`${a} + ${b} = ?`,vis:`${'🟦'.repeat(at/10)}${'🔹'.repeat(ao)} + ${'🟩'.repeat(bt/10)}${'🔸'.repeat(bo)}<div class="cap">🟦🟩 = tens · 🔹🔸 = ones</div>`,steps:[`Break ${a} into ${at} + ${ao}, and ${b} into ${bt} + ${bo}.`,`Add the tens: ${at} + ${bt} = ${at+bt}.`,`Add the ones: ${ao} + ${bo} = ${ao+bo}.`,`Put them together: ${at+bt} + ${ao+bo} = ${a+b} ✅`]};},
 '-':()=>{const a=rnd(52,95),fl=a-a%10,b=rnd(11,fl-12),n1=Math.ceil(b/10)*10;return {t:'Count up on a number line',q:`${a} − ${b} = ?`,vis:`${b} ➜ ${n1} ➜ ${fl} ➜ ${a}<div class="cap">jump up from the small number</div>`,steps:[`Start at ${b}. Jump to the next ten: ${n1} (+${n1-b}).`,`Jump by tens to ${fl} (+${fl-n1}).`,`Jump to ${a} (+${a-fl}).`,`Add the jumps: ${n1-b} + ${fl-n1} + ${a-fl} = ${a-b}. So ${a} − ${b} = ${a-b} ✅`]};},
@@ -400,7 +401,7 @@ function lessonCard(){const L=LS.d,done=LS.step>=L.steps.length;
   $('lx').onclick=()=>{LS=null;ui='lesson';home();};
   $('lr').onclick=()=>{LS.d=LES[LS.op]();LS.step=1;lessonCard();};
   $('lt').onclick=()=>{const op=LS.op;LS=null;practice(op);};
-  if($('ln'))$('ln').onclick=()=>{LS.step++;if(LS.step>=L.steps.length&&!S.learned.includes(LS.op)){S.learned.push(LS.op);S.gems+=2;feed(.01);save();stats();say('📖 Lesson learned! +2 💎');}lessonCard();};}
+  if($('ln'))$('ln').onclick=()=>{LS.step++;window.SFX?.play('tick');if(LS.step>=L.steps.length&&!S.learned.includes(LS.op)){S.learned.push(LS.op);S.gems+=2;feed(.01);save();stats();say('📖 Lesson learned! +2 💎');window.SFX?.play('coin');}lessonCard();};}
 const enc=new TextEncoder();
 async function hashPw(salt,pw){try{const d=await crypto.subtle.digest('SHA-256',enc.encode(salt+':'+pw));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){let h=5381;for(const c of salt+pw)h=((h<<5)+h+c.charCodeAt(0))|0;return 'x'+h;}}
 const saveUsers=()=>{try{localStorage.setItem(AK,JSON.stringify(USERS));}catch(e){}};
@@ -431,7 +432,7 @@ function pq(){const r=PR.rd;
   $('bottom').innerHTML=`<div class="card"><button class="ib sm q" id="pquit" aria-label="Leave practice" title="Leave practice">✕</button><div class="dots">🎯 ${NAME[PR.op]} · 🔥 ${PR.streak} · ✓ ${PR.right}/${PR.total}</div><div class="eq">${r.text}</div><div class="ch">${r.choices.map(c=>`<button data-v="${c}">${r.fmt?r.fmt(c):c}</button>`).join('')}</div><div id="pfb" style="min-height:30px;margin-top:8px;font-size:14px;color:var(--muted)"></div></div>`;
   const next=()=>{PR.i++;PR.rd=makeRound(PR.op,PR.i);PR.lock=false;pq();};
   $('pquit').onclick=()=>{PR=null;ui='practice';home();};
-  document.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{if(PR.lock)return;PR.lock=true;PR.total++;const ok=+b.dataset.v===r.ans;b.classList.add(ok?'right':'wrongb');
+  document.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{if(PR.lock)return;PR.lock=true;PR.total++;const ok=+b.dataset.v===r.ans;b.classList.add(ok?'right':'wrongb');window.SFX?.play(ok?'good':'bad');
     if(ok){PR.right++;PR.streak++;feed(.004);const bonus=PR.streak%5===0;if(bonus){S.gems++;stats();save();}$('pfb').textContent=bonus?'🔥 5 in a row! +1 💎':'Great! 🎉';setTimeout(()=>{if(PR&&PR.rd===r)next();},bonus?1200:700);}
     else{PR.streak=0;document.querySelectorAll('.ch button').forEach(x=>{if(+x.dataset.v===r.ans)x.classList.add('right');});const f=r.fmt?r.fmt(r.ans):r.ans,eq=/□|= \?/.test(r.text)?r.text.replace('□',f).replace('?',f):'Answer: '+f;
       $('pfb').innerHTML=eq+' <button class="ib sm" id="pnext" aria-label="Next question" title="Next question">➡️</button>';$('pnext').onclick=next;}});}
@@ -451,17 +452,17 @@ function home(){PR=null;LS=null;mission=null;G=null;const c0=center(place);goal.
   $('bottom').innerHTML=top+`<div class="shelf">${ops.map(o=>`<div class="col"><button class="ib mis" data-o="${o}" aria-label="${NAME[o]} mission" title="${ZN[o]}">${ICON[o]}</button><span class="cap">${NAME[o]}</span></div>`).join('')}${col('earthb',place==='space'?'🌍':'🪐',place==='space'?'Earth':'Home',place==='space'?'Fly the monsters to Earth':'Back to the island')}<div class="col"><button class="ib ${ui&&ui!=='monster'?'on':''}" id="menub" aria-label="Menu" title="Menu">📋</button><span class="cap">Menu</span></div><div class="col"><a class="ib" href="../sun-moon-math/index.html" target="_blank" rel="noopener" aria-label="Sun and Moon puzzle" title="Puzzle: win to earn oxygen">🧩</a><span class="cap">+40% 🫧</span></div></div>`;
   document.querySelectorAll('.mis').forEach(b=>b.onclick=()=>start(b.dataset.o));
   $('menub').onclick=()=>{ui=(ui===''||ui==='monster')?'menu':'';home();};
-  $('earthb').onclick=()=>{goPlace(place==='space'?'earth':'space');ui='';home();say(place==='earth'?'Off to Earth! 🚀 Fresh air for everyone':'Welcome back to the space island 🪐');};
+  $('earthb').onclick=()=>{goPlace(place==='space'?'earth':'space');ui='';home();window.SFX?.play('whoosh');say(place==='earth'?'Off to Earth! 🚀 Fresh air for everyone':'Welcome back to the space island 🪐');};
   if(ui==='menu'){$('mshop').onclick=()=>{ui='shop';home();};$('mprac').onclick=()=>{ui='practice';home();};$('mlrn').onclick=()=>{if(place!=='earth'){say('Fly to 🌍 Earth to visit the School and learn! 📖');return;}ui='lesson';home();};$('mme').onclick=()=>{ui='human';home();};$('mvis').onclick=()=>{ui='visit';home();};}
   if(ui==='lesson')document.querySelectorAll('.les').forEach(b=>b.onclick=()=>{LS={op:b.dataset.o,d:LES[b.dataset.o](),step:1};lessonCard();});
   if(ui==='practice')document.querySelectorAll('.prac').forEach(b=>b.onclick=()=>practice(b.dataset.o));
   if(ui==='shop'){
     $('bk').onclick=()=>{ui='menu';home();};
-    $('hatch').onclick=()=>{if(mons.length>=cap())return say('Build 🏠 houses for more room!');if(S.gems<5)return say('You need 5 💎. Try a mission!');S.gems-=5;const sd=rnd(1,1e9);S.mons.push(sd);spawn(sd,true);save();home();say('A new baby monster hatched! 🍼');};
+    $('hatch').onclick=()=>{if(mons.length>=cap())return say('Build 🏠 houses for more room!');if(S.gems<5)return say('You need 5 💎. Try a mission!');S.gems-=5;const sd=rnd(1,1e9);S.mons.push(sd);spawn(sd,true);save();home();say('A new baby monster hatched! 🍼');window.SFX?.play('pop');};
     $('bh').onclick=()=>buyDeco('house',8);$('bf').onclick=()=>buyDeco('food',10);
-    $('bx').onclick=()=>{if(S.gems<xc)return say(`You need ${xc} 💎 to grow the island.`);S.gems-=xc;S.ring++;buildTo(S.ring);domeScale();rad=Math.min(maxR(),rad+3);save();home();say('The island grew! ⬢ Ring '+S.ring);};
+    $('bx').onclick=()=>{if(S.gems<xc)return say(`You need ${xc} 💎 to grow the island.`);S.gems-=xc;S.ring++;buildTo(S.ring);domeScale();rad=Math.min(maxR(),rad+3);save();home();say('The island grew! ⬢ Ring '+S.ring);window.SFX?.play('build');};
   }
-  document.querySelectorAll('.vis').forEach(b=>b.onclick=()=>{const n=NB[+b.dataset.i];goPlace('n'+b.dataset.i);ui='';home();say(`Visiting ${n.n} with your pets! 🐾 Tap their monsters.`);});
+  document.querySelectorAll('.vis').forEach(b=>b.onclick=()=>{const n=NB[+b.dataset.i];goPlace('n'+b.dataset.i);window.SFX?.play('whoosh');ui='';home();say(`Visiting ${n.n} with your pets! 🐾 Tap their monsters.`);});
   if($('xc'))$('xc').onclick=()=>{ui='';selMon=null;home();};
   if(ui==='monster'&&selMon){
     document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{selMon.cu.h=+b.dataset.v;rebuild(selMon);save();});
@@ -475,11 +476,11 @@ function start(op){ui='';const z=zones.find(z=>z.userData.op===op),ez=!!z.userDa
 function question(){const r=G.rd,dots=Array.from({length:ROUNDS},(_,k)=>k<G.i?'●':k===G.i?'◉':'○').join('');
   $('bottom').innerHTML=`<div class="card"><button class="ib sm q" id="quit" aria-label="Leave mission" title="Leave mission">✕</button><div class="dots">${dots}</div><div class="eq">${r.text}</div><div class="ch">${r.choices.map(c=>`<button data-v="${c}">${r.fmt?r.fmt(c):c}</button>`).join('')}</div></div>`;
   $('quit').onclick=home;
-  document.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{if(G.lock)return;G.lock=true;const ok=+b.dataset.v===r.ans;b.classList.add(ok?'right':'wrongb');
+  document.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{if(G.lock)return;G.lock=true;const ok=+b.dataset.v===r.ans;b.classList.add(ok?'right':'wrongb');window.SFX?.play(ok?'good':'bad');
     if(!ok)document.querySelectorAll('.ch button').forEach(x=>{if(+x.dataset.v===r.ans)x.classList.add('right');});
     if(ok){G.right++;S.o2=clamp(S.o2+8,0,100);feed(.012);}
     setTimeout(()=>{if(!G)return;G.i++;if(G.i>=ROUNDS)return done();G.rd=makeRound(G.op,G.i);G.lock=false;question();},ok?600:1100);});}
-function done(){const bonus=G.right===ROUNDS?2:0,earn=G.right+bonus,op=G.op,o2g=G.right*8+(bonus?12:0);if(bonus)S.o2=clamp(S.o2+12,0,100);S.gems+=earn;save();stats();
+function done(){window.SFX?.play('win');const bonus=G.right===ROUNDS?2:0,earn=G.right+bonus,op=G.op,o2g=G.right*8+(bonus?12:0);if(bonus)S.o2=clamp(S.o2+12,0,100);S.gems+=earn;save();stats();
   $('bottom').innerHTML=`<div class="card"><div style="font-size:40px">${G.right===ROUNDS?'🏆':'⭐'}</div><div class="eq" style="font-size:22px">${G.right} / ${ROUNDS} right</div><div style="font-size:14px;color:var(--muted)">You earned ${earn} 💎 and +${o2g}% 🫧${bonus?' (perfect bonus!)':''}</div><div class="row" style="justify-content:center;gap:14px;margin-top:12px"><button class="ib" id="again" aria-label="Play again" title="Play again">↻</button><button class="ib" id="back" aria-label="Back to island" title="Back to island">🏝️</button></div></div>`;
   $('again').onclick=()=>start(op);$('back').onclick=home;}
 function grades(){$('grades').innerHTML=[3,4,5,6].map(g=>`<button class="ib sm ${g===S.grade?'on':''}" data-g="${g}" aria-label="Grade ${g}" title="Grade ${g}">${g}</button>`).join('');
