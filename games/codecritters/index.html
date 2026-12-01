@@ -159,7 +159,11 @@ m("Which value turns on flexbox?",["flex","row","grid-x"],0,"display: ___;"),
 f("Space the items.",".row {\n  display: flex;\n  ___: 8px;\n}",["gap","pad","flow"],["gap"]),
 m("What does display: flex do to children?",["Lines them up in a row","Hides them","Makes them red"],0),
 o("Order the rule.",[".row {","  display: flex;","  gap: 8px;","}"])]}]}};
-var S={xp:0,streak:0,hearts:5,done:{js:0,html:0},tab:"js",view:"home"},L=null;
+var S={xp:0,streak:0,hearts:5,done:{js:0,html:0,css:0},tab:"js",view:"home"},L=null;
+// Saving: XP, streak and finished lessons are kept in this browser.
+try{var sv=JSON.parse(localStorage.getItem("codecritters")||"null");if(sv){S.xp=sv.xp|0;S.streak=sv.streak|0;S.did=sv.did;S.tab=C[sv.tab]?sv.tab:"js";S.done={js:0,html:0,css:0};for(var k in S.done)S.done[k]=(sv.done&&sv.done[k])|0}}catch(e){}
+function keep(){try{localStorage.setItem("codecritters",JSON.stringify({xp:S.xp,streak:S.streak,did:S.did,done:S.done,tab:S.tab}))}catch(e){}}
+window.__immaniSave=keep;
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -194,13 +198,13 @@ function check(){var x=L.l.x[L.n],ok;
  if(ok){if(L.first!==false)S.xp+=10,L.gain+=10;$("#fm").textContent="🦊 Correct!"}
  else{S.hearts--;L.ok=false;L.first=false;$("#fm").textContent=S.hearts>0?"🦊 Not quite. Try again.":"🦊 Out of hearts."}
  $("#chk").innerHTML=ok||S.hearts<=0?"➜":"↺";$("#chk").setAttribute("aria-label",ok?"Continue":S.hearts<=0?"Leave lesson":"Try again");L.res=ok;
- document.querySelectorAll(".opt,.chip,.blank").forEach(function(b){b.disabled=true})}
+ document.querySelectorAll(".opt,.chip,.blank").forEach(function(b){b.disabled=true});keep()}
 function next(){if(L.res){L.first=undefined;L.n++;if(L.n>=L.l.x.length)return fin();ex()}else if(S.hearts<=0){S.hearts=5;home()}else{var k=L.n;ex()}}
-function fin(){window.SFX?.play('win');var d=S.done[S.tab];if(L.i===d)S.done[S.tab]++;S.streak=Math.max(S.streak,1)+(L.counted?0:0);if(!S.did){S.did=1}else S.streak++;
+function fin(){window.SFX?.play('win');var d=S.done[S.tab];if(L.i===d)S.done[S.tab]++;S.streak=Math.max(S.streak,1)+(L.counted?0:0);if(!S.did){S.did=1}else S.streak++;keep();
  $("#app").innerHTML=bar()+'</div><div class="done-s"><div class="big">🎉</div><h2>'+L.l.t+' complete</h2><p>+'+L.gain+' XP'+(S.streak?' · 🔥 '+S.streak+' day streak':'')+'</p><button class="ib go" id="home" aria-label="Back to lessons" title="Lessons">➜</button></div>'}
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;var D=b.dataset;
  if(b.id==="info"){var h=$("#hint"),o=h.hidden;h.hidden=!o;b.setAttribute("aria-expanded",o)}
- else if(D.tab){S.tab=D.tab;home()}
+ else if(D.tab){S.tab=D.tab;keep();home()}
  else if(D.ls!==undefined)start(+D.ls);
  else if(b.id==="quit"||b.id==="home"){S.hearts=5;home()}
  else if(b.id==="chk"){L.ch?next():check()}

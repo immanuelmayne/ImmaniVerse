@@ -94,7 +94,7 @@ function updateChunks(lim){
   const c=chunk(pcx+dx,pcz+dz);if(!c.meshed){meshChunk(c);c.meshed=true;n++}}
  for(const c of chunks.values())if(c.meshed&&(Math.abs(c.cx-pcx)>RD+1||Math.abs(c.cz-pcz)>RD+1)){if(c.mesh){scene.remove(c.mesh);c.mesh.geometry.dispose();c.mesh=null}c.meshed=false}
 }
-const set=(x,y,z,v)=>{if(y<0||y>=H)return;const c=chunk(x>>4,z>>4),lx=x&15,lz=z&15;c.d[(((y<<4)+lz)<<4)+lx]=v;dirty.add(c);if(lx===0)dirty.add(chunk(c.cx-1,c.cz));if(lx===15)dirty.add(chunk(c.cx+1,c.cz));if(lz===0)dirty.add(chunk(c.cx,c.cz-1));if(lz===15)dirty.add(chunk(c.cx,c.cz+1))};
+const set=(x,y,z,v)=>{if(y<0||y>=H)return;const c=chunk(x>>4,z>>4),lx=x&15,lz=z&15;c.d[(((y<<4)+lz)<<4)+lx]=v;c.ed=1;dirty.add(c);if(lx===0)dirty.add(chunk(c.cx-1,c.cz));if(lx===15)dirty.add(chunk(c.cx+1,c.cz));if(lz===0)dirty.add(chunk(c.cx,c.cz-1));if(lz===15)dirty.add(chunk(c.cx,c.cz+1))};
 const hash=(x,y,z)=>{let h=(x*374761393+y*668265263+z*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))&255)/255};
 
 function gen(){
@@ -381,6 +381,25 @@ function loop(now){
   if(target){hl.visible=true;hl.position.set(target.x+.5,target.y+.5,target.z+.5)}else hl.visible=false;
   R.render(scene,cam);requestAnimationFrame(loop);
 }
-newWorld();renderBar();requestAnimationFrame(loop);
+// Saving: the world seed, every chunk you changed, doors, inventory, hearts, mode and
+// position are kept in this browser. ImmaniVerse's Save button calls sbSave.
+const SBK='superblock';
+const enc=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const dec=(s,u)=>{const b=atob(s);for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i)};
+function sbSave(){try{const ch=[],dr=[];for(const c of chunks.values())if(c.ed)ch.push([c.cx,c.cz,enc(c.d)]);
+ for(const [k,d] of props)if(d.t===12)dr.push([k,d.o,d.open?1:0]);
+ localStorage.setItem(SBK,JSON.stringify({seed:SEED,ch,dr,inv,hp,cr:creative,fly:pl.fly,p:[pl.x,pl.y,pl.z,pl.yaw,pl.pitch]}))}catch(e){}}
+function sbLoad(){let d;try{d=JSON.parse(localStorage.getItem(SBK)||'null')}catch(e){}if(!d||typeof d.seed!=='number')return false;
+ try{SEED=d.seed;chunks.clear();dirty.clear();lastC=null;
+  for(const [cx,cz,s] of d.ch||[]){const c=chunk(cx,cz);dec(s,c.d);c.ed=1}
+  for(const c of chunks.values())if(c.ed)for(let i=0;i<c.d.length;i++)if(c.d[i]===11)addTorch(c.cx*16+(i&15),i>>8,c.cz*16+((i>>4)&15));
+  for(const [k,o,op] of d.dr||[]){const q=k.split(',').map(Number);addDoor(q[0],q[1],q[2],o,!!op)}
+  if(d.cr===false&&creative)bMode.onclick();
+  Object.assign(inv,d.inv||{});hp=typeof d.hp==='number'?d.hp:10;
+  [pl.x,pl.y,pl.z,pl.yaw,pl.pitch]=d.p;pl.vx=pl.vy=pl.vz=0;pl.fly=!!d.fly&&creative;
+  bFly.style.background=pl.fly?'#ffd23f':'';bFly.style.color=pl.fly?'#222':'';
+  updateChunks(30);return true}catch(e){return false}}
+window.__immaniSave=sbSave;
+if(!sbLoad())newWorld();renderBar();requestAnimationFrame(loop);
 </script>
 </body></html>

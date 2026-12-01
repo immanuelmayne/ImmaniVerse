@@ -168,5 +168,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(paused){r
  if(wet(P.x+.35,P.y+.3)){g.fillStyle='rgba(30,90,200,.28)';g.fillRect(0,0,VW,VH)}
  $('hud').textContent='❤ '+Math.ceil(P.hp)+'  ☠ '+kills+'  '+(night?'🌙':'☀')+' 📅'+(Math.floor(tm/100)+1)+(air<10?'  🫧'+Math.ceil(air):'');
  requestAnimationFrame(loop)}
+window.__immaniSave=()=>save(1);
 load();requestAnimationFrame(loop);
 </script></body></html>

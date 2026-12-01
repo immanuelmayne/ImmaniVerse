@@ -496,6 +496,7 @@ const jend=e=>{if(e.pointerId!==jid)return;jid=null;joy.x=joy.y=0;kn.style.trans
 jp.addEventListener('pointerup',jend);jp.addEventListener('pointercancel',jend);
 $('infoBtn').onclick=()=>$('pop').classList.toggle('show');
 (function(){try{const m=/^#win-(\d+)$/.exec(location.hash);if(m&&localStorage.getItem('mi3dwin')!==m[1]){localStorage.setItem('mi3dwin',m[1]);S.o2=clamp(S.o2+40,0,100);S.gems+=5;save();setTimeout(()=>say('🧩 Puzzle solved! +40% 🫧 and +5 💎'),600);}}catch(e){}})();
+window.__immaniSave=save;
 acct();grades();home();say('Keep the oxygen up! Tap a zone to play.');
 </script>
 </body>

@@ -25,6 +25,13 @@ Super City and ImmaniCraft live in their own repositories: ImmaniVerse pulls in 
 version every time it is published (every push to `main`, plus once a day). The other games are
 single HTML files kept in `games/` here. The 3D ones share one copy of three.js in `vendor/`.
 
+## Saving
+In a game, 💾 Save keeps your progress. Leaving with unsaved progress asks "Are you sure you want
+to leave? Your progress is not saved." with Save and leave, Stay, or Leave. Leave (or closing the
+page) puts the game back to the last save the next time ImmaniVerse opens. This is `vendor/saves.js`;
+games whose progress only lived in memory now keep it in the browser (Super Block, Sun & Moon Math,
+CodeCritters, and ImmaniCraft through `adapters/immanicraft-save.js`, added by the build).
+
 ## Offline play
 The first visit saves every game on the device (`sw.js`, filled in by the build), so after that
 ImmaniVerse works with no internet. On a phone, choose "Add to Home Screen" to open it like an app.

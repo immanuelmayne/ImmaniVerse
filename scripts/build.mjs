@@ -31,6 +31,13 @@ cpSync(resolve(superCity, 'dist'), resolve(out, 'games/super-city'), { recursive
 for (const f of ['index.html', 'style.css', 'script.js', 'assets']) {
   if (existsSync(resolve(craft, f))) cpSync(resolve(craft, f), resolve(out, 'games/immanicraft', f), { recursive: true });
 }
+// Saving: ImmaniCraft gets a small script that keeps its world in the browser for the Save button.
+cpSync(resolve(root, 'adapters/immanicraft-save.js'), resolve(out, 'games/immanicraft/immaniverse-save.js'));
+const craftPage = resolve(out, 'games/immanicraft/index.html');
+const craftHtml = readFileSync(craftPage, 'utf8');
+if (!craftHtml.includes('<script src="script.js"></script>')) { console.error('ImmaniCraft page changed: cannot add saving.'); process.exit(1); }
+writeFileSync(craftPage, craftHtml.replace('<script src="script.js"></script>', '<script src="script.js"></script>\n    <script src="immaniverse-save.js"></script>'));
+
 // Super City's own offline worker would compete with ImmaniVerse's, which already covers it.
 rmSync(resolve(out, 'games/super-city/sw.js'), { force: true });
 

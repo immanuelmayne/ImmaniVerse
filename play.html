@@ -29,12 +29,13 @@
   <nav class="bar">
     <a class="home" href="./" title="Back to ImmaniVerse"><img src="img/logo.svg" alt=""><span class="label">ImmaniVerse</span></a>
     <div class="title" id="title"></div>
+    <button id="save" type="button" title="Save your progress">💾<span class="label"> Save</span></button>
     <button id="snd" type="button" title="Mute sound effects">🔊</button>
     <button id="fs" type="button" title="Full screen">⛶<span class="label"> Full screen</span></button>
-    <a id="solo" target="_blank" rel="noopener" title="Open the game in its own tab">↗<span class="label"> Open alone</span></a>
   </nav>
   <iframe id="game" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
   <script src="vendor/sfx.js"></script>
+  <script src="vendor/saves.js"></script>
   <script>SFX.clicks()</script>
   <script src="games.js"></script>
   <script>
@@ -45,9 +46,9 @@
       document.title = g.title + ' · ImmaniVerse';
       document.getElementById('title').textContent = g.title;
       const frame = document.getElementById('game');
+      IVSave.open(g.id, frame);
       frame.src = g.src;
       frame.title = g.title;
-      document.getElementById('solo').href = g.src;
       frame.addEventListener('load', () => frame.focus());
       try { localStorage.setItem('immaniverse:last', g.id); } catch {}
       const snd = document.getElementById('snd');
@@ -57,10 +58,32 @@
       showSnd();
       document.getElementById('fs').onclick = () => {
         const el = document.documentElement;
-        if (document.fullscreenElement) document.exitFullscreen();
-        else if (el.requestFullscreen) el.requestFullscreen().catch(() => { location.href = g.src; });
-        else location.href = g.src; // iPhone Safari has no element full screen
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
       };
+
+      // Save button
+      const saveBtn = document.getElementById('save');
+      let savedTimer = 0;
+      saveBtn.onclick = () => {
+        IVSave.save();
+        SFX.play('good');
+        saveBtn.innerHTML = '✓<span class="label"> Saved</span>';
+        clearTimeout(savedTimer);
+        savedTimer = setTimeout(() => { saveBtn.innerHTML = '💾<span class="label"> Save</span>'; }, 1600);
+      };
+
+      // Leaving: the ImmaniVerse button asks first when there is unsaved progress
+      let leaving = false;
+      document.querySelector('.home').addEventListener('click', e => {
+        e.preventDefault();
+        IVSave.ask(() => { leaving = true; location.href = './'; });
+      });
+      // Closing the tab or using the browser's back button: the browser shows its own
+      // warning (it cannot offer the three choices), and leaving that way does not save.
+      addEventListener('beforeunload', e => {
+        if (!leaving && IVSave.dirty()) { e.preventDefault(); e.returnValue = ''; }
+      });
     }
   </script>
   <script src="offline.js"></script>
