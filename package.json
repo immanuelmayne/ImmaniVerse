@@ -1,0 +1,11 @@
+{
+  "name": "immaniverse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ImmaniVerse - play all of Immani's games in one place",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs && cd dist && python3 -m http.server 8080"
+  }
+}

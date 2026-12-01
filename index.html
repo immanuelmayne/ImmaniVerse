@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ImmaniVerse</title>
+  <meta name="description" content="ImmaniVerse: play all of Immani's games in one place.">
+  <meta name="theme-color" content="#070818">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <main class="wrap">
+    <header>
+      <div class="logo">
+        <img src="img/logo.svg" alt="" width="56" height="56">
+        <h1>ImmaniVerse</h1>
+      </div>
+      <p class="sub">Every Immani game, in one universe. Pick a world and jump in.</p>
+      <a class="continue" id="continue" href="#"></a>
+    </header>
+    <section class="grid" id="games" aria-label="Games"></section>
+    <footer>Your progress in each game is saved on this device.</footer>
+  </main>
+  <script src="games.js"></script>
+  <script>
+    const grid = document.getElementById('games');
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    for (const g of window.IMMANIVERSE_GAMES) {
+      const a = document.createElement('a');
+      a.className = 'card';
+      a.href = 'play.html?game=' + encodeURIComponent(g.id);
+      a.style.setProperty('--accent', g.accent);
+      a.innerHTML =
+        `<div class="thumb" style="background-image:url('${esc(g.image)}')" role="img" aria-label="${esc(g.title)} screenshot"></div>
+         <div class="body">
+           <h2>${esc(g.title)}</h2>
+           <p>${esc(g.tagline)}</p>
+           <div class="tags">${g.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+           <span class="play">Play</span>
+         </div>`;
+      grid.appendChild(a);
+    }
+    let last = null;
+    try { last = localStorage.getItem('immaniverse:last'); } catch {}
+    const lg = window.IMMANIVERSE_GAMES.find(g => g.id === last);
+    if (lg) {
+      const c = document.getElementById('continue');
+      c.textContent = '▶ Continue ' + lg.title;
+      c.href = 'play.html?game=' + encodeURIComponent(lg.id);
+      c.style.display = 'block';
+    }
+  </script>
+</body>
+</html>

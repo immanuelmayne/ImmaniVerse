@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ImmaniVerse</title>
+  <meta name="theme-color" content="#070818">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <style>
+    :root{color-scheme:dark}
+    html,body{margin:0;height:100%;background:#070818;color:#f3f2ff;font:14px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+    body{display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) 0 env(safe-area-inset-left,0)}
+    .bar{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;background:#0f1030;border-bottom:1px solid #ffffff22}
+    .bar a,.bar button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9px;border:1px solid #ffffff26;
+      background:#ffffff10;color:inherit;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+    .bar a:hover,.bar button:hover{background:#ffffff22}
+    .home img{width:18px;height:18px}
+    .title{flex:1;min-width:0;text-align:center;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    iframe{flex:1;width:100%;border:0;display:block;background:#000}
+    @media (max-width:480px){.label{display:none}}
+  </style>
+</head>
+<body>
+  <nav class="bar">
+    <a class="home" href="./" title="Back to ImmaniVerse"><img src="img/logo.svg" alt=""><span class="label">ImmaniVerse</span></a>
+    <div class="title" id="title"></div>
+    <button id="fs" type="button" title="Full screen">⛶<span class="label"> Full screen</span></button>
+    <a id="solo" target="_blank" rel="noopener" title="Open the game in its own tab">↗<span class="label"> Open alone</span></a>
+  </nav>
+  <iframe id="game" title="Game" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+  <script src="games.js"></script>
+  <script>
+    const id = new URLSearchParams(location.search).get('game');
+    const g = window.IMMANIVERSE_GAMES.find(x => x.id === id);
+    if (!g) location.replace('./');
+    else {
+      document.title = g.title + ' · ImmaniVerse';
+      document.getElementById('title').textContent = g.title;
+      const frame = document.getElementById('game');
+      frame.src = g.src;
+      frame.title = g.title;
+      document.getElementById('solo').href = g.src;
+      frame.addEventListener('load', () => frame.focus());
+      try { localStorage.setItem('immaniverse:last', g.id); } catch {}
+      document.getElementById('fs').onclick = () => {
+        const el = document.documentElement;
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (el.requestFullscreen) el.requestFullscreen().catch(() => { location.href = g.src; });
+        else location.href = g.src; // iPhone Safari has no element full screen
+      };
+    }
+  </script>
+</body>
+</html>
