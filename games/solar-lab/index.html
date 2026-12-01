@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solar Lab: Eclipses &amp; Sandbox</title>
+<style>
+:root{--bg:#f3f4f8;--fg:#14161f;--mut:#5a6074;--card:#fff;--line:#d5d8e3;--acc:#b86e00;--btn:#e6e9f2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#090b12;--fg:#e8eaf2;--mut:#98a0b8;--card:#12151f;--line:#262b3b;--acc:#ffb84a;--btn:#1d2233}}
+:root[data-theme="dark"]{--bg:#090b12;--fg:#e8eaf2;--mut:#98a0b8;--card:#12151f;--line:#262b3b;--acc:#ffb84a;--btn:#1d2233}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px}
+.wrap{max-width:1300px;margin:0 auto}
+header{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+h1{font-size:19px;margin:0;margin-right:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+canvas{display:block;border-radius:8px;background:#05060d;margin:0 auto;max-width:100%}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:8px;cursor:pointer;flex:none}
+.ic.sm{width:26px;height:26px;border-radius:6px}
+.ic.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+.stick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:5}
+.ctl{margin-top:8px}
+@media(min-width:701px){#sky{width:100%}}
+.top{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.sp{flex:1}
+.num{width:82px;font:inherit;font-size:13px;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:3px 6px;text-align:right}
+.u{min-width:26px;font-size:12px}
+input[type=range]{width:100%;accent-color:var(--acc);margin:2px 0}
+.k{color:var(--mut);font-size:13px}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;background:var(--btn)}
+.t3{background:#d9322b;color:#fff}.t2{background:#e08a00;color:#111}.t1{background:#4a7bd0;color:#fff}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td{padding:3px 0;border-top:1px solid var(--line);font-size:14px}td:last-child{text-align:right;font-weight:600}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.chip{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;font:700 11px system-ui,sans-serif}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+#tip{white-space:pre-line;line-height:1.5;position:fixed;z-index:50;max-width:270px;background:var(--fg);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;display:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#p2{display:none}
+@media(max-width:700px){.grid{display:block}.grid>.card+.card{margin-top:12px}.sky canvas{max-height:30vh;width:auto}.sky .k{display:none}}
+</style></head><body><div class="wrap">
+<header><h1 id="ttl">Eclipse Lab</h1><span id="hi"></span><button class="ic" id="t1" title="Eclipse Lab"></button><button class="ic" id="t2" title="Solar Sandbox"></button><button class="ic" id="ra" title="Reset everything"></button></header>
+
+<section id="p1">
+<div class="row" id="presets"></div>
+<div class="card"><canvas id="orb" width="1200" height="620" style="width:100%"></canvas></div>
+<div class="grid">
+<div class="card sky stick" style="align-self:start"><canvas id="sky" width="640" height="440"></canvas><div class="k" id="skycap" style="margin-top:6px"></div></div>
+<div class="card">
+<div class="row" style="margin-top:0"><button class="ic" id="play" title="Play / pause"></button><button class="ic" id="jump" title="Jump to eclipse peak and pause"></button><button class="ic" id="era" title="Reset all eclipse controls"></button><span class="sp"></span><span class="badge" id="bd"></span><span id="bi"></span></div>
+<div class="k" id="st"></div><div class="k" id="pk"></div>
+<div id="erows"></div>
+</div></div>
+</section>
+
+<section id="p2">
+<div class="card stick"><canvas id="c" width="1200" height="700" style="touch-action:none;cursor:grab;max-height:56vh"></canvas>
+<div class="row" id="chips" style="margin-bottom:0"></div></div>
+<div class="grid">
+<div class="card"><div class="top" style="color:var(--fg);font-size:16px"><span id="ih"></span><span id="ii"></span></div><div id="ied"></div><table id="ist"></table></div>
+<div class="card">
+<div class="row" style="margin-top:0"><button class="ic" id="pp" title="Play / pause"></button><button class="ic" id="fo" title="Follow selected"></button><button class="ic on" id="orbt" title="Show orbits"></button><button class="ic on" id="lb" title="Show labels"></button><button class="ic" id="rp" title="Reset body positions"></button><button class="ic" id="hold" title="Keep dropped bodies in place"></button><button class="ic" id="sra" title="Reset all sandbox controls"></button></div>
+<div id="srows"></div><div class="k" style="margin-top:8px" id="el"></div>
+</div></div>
+</section>
+<div id="tip"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const svg=(p,s=18)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor">${p}</svg>`;
+const SK='fill="none" stroke="currentColor" stroke-width="2"';
+const I={play:'<path d="M8 5v14l11-7z"/>',pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',reset:'<path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/>',
+resetall:'<path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/><circle cx="12" cy="12" r="2"/>',
+info:`<circle cx="12" cy="12" r="9" ${SK}/><path d="M11 10.5h2V17h-2zM11 7h2v2h-2z"/>`,
+jump:`<circle cx="12" cy="12" r="3"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5" ${SK}/>`,
+follow:'<path d="M12 3l7 18-7-4-7 4z"/>',orbit:`<ellipse cx="12" cy="12" rx="10" ry="5" ${SK}/><circle cx="12" cy="12" r="2.5"/>`,
+label:'<text x="2" y="17" font-size="14" font-weight="700">Aa</text>',home:'<path d="M12 3l9 8h-3v9H6v-9H3z"/>',pin:'<path d="M14 3l7 7-3 1-4 4v5l-2 2-3-6-6-3 2-2h5l4-4z"/>',
+tE:'<circle cx="10" cy="12" r="7" fill="#ffcf4a"/><circle cx="14" cy="12" r="6" fill="#111"/>',
+tS:`<circle cx="12" cy="12" r="4.5"/><ellipse cx="12" cy="12" rx="10" ry="3.5" ${SK} transform="rotate(-20 12 12)"/>`};
+const E={ts:'<circle cx="12" cy="12" r="7" fill="#111" stroke="#ffcf4a" stroke-width="3"/>',as:'<circle cx="12" cy="12" r="9" fill="#ffcf4a"/><circle cx="12" cy="12" r="5.5" fill="#111"/>',
+ps:'<clipPath id="cl"><circle cx="12" cy="12" r="9"/></clipPath><circle cx="12" cy="12" r="9" fill="#ffcf4a"/><circle cx="16" cy="8.5" r="8" fill="#111" clip-path="url(#cl)"/>',
+tl:'<circle cx="12" cy="12" r="9" fill="#a8452a"/>',pl:'<circle cx="12" cy="12" r="9" fill="#e8e6dc"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#a8452a"/>',
+nl:'<circle cx="12" cy="12" r="9" fill="#e8e6dc"/><circle cx="12" cy="12" r="9" fill="#555" opacity=".35"/>'};
+const ib=t=>`<button class="ic sm" data-i="${t.replace(/"/g,'&quot;')}" aria-label="Info" title="Info">${svg(I.info,16)}</button>`;
+const setI=(id,k,t)=>{const e=$(id);if(e.dataset.k!==k){e.dataset.k=k;e.innerHTML=svg(I[k])}if(t)e.title=t};
+// tip
+const tip=$('tip');let tipBtn=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b&&b!==tipBtn){tipBtn=b;tip.textContent=b.dataset.i.replace(/([.!?:;]) (?=[A-Z0-9])/g,'$1\n');tip.style.display='block';const r=b.getBoundingClientRect();tip.style.left=clamp(r.left-120,8,innerWidth-285)+'px';tip.style.top=(r.bottom+6)+'px'}else{tipBtn=null;tip.style.display='none'}});
+// rows
+let tt;document.addEventListener('click',e=>{const b=e.target.closest('button[title]');if(!b||b.dataset.i)return;tipBtn=null;tip.textContent=b.title;tip.style.display='block';const r=b.getBoundingClientRect();tip.style.left=clamp(r.left-40,8,innerWidth-150)+'px';tip.style.top=(r.bottom+6)+'px';clearTimeout(tt);tt=setTimeout(()=>{if(!tipBtn)tip.style.display='none'},1600)});
+function refresh(l){for(const d of l){const v=d.get();if(document.activeElement!==d.num)d.num.value=(+v).toFixed(d.dec);if(d.rng&&document.activeElement!==d.rng)d.rng.value=d.pos(v)}}
+function mkRow(host,d,l){const e=document.createElement('div');e.className='ctl';
+e.innerHTML=`<div class="top"><span>${d.label}</span>${d.info?ib(d.info):''}<span class="sp"></span><input class="num" type="number" step="any" aria-label="${d.label}"><span class="u">${d.unit||''}</span><button class="ic sm rs" title="Reset ${d.label}" aria-label="Reset ${d.label}">${svg(I.reset,15)}</button></div>${d.nos?'':'<input class="rng" type="range" min="0" max="1000">'}`;
+host.appendChild(e);const num=d.num=e.querySelector('.num'),rng=d.rng=e.querySelector('.rng');
+const a=d.log?Math.log10(d.min):d.min,b=d.log?Math.log10(d.max):d.max;
+d.pos=v=>1000*((d.log?Math.log10(clamp(v,d.min,d.max)):clamp(v,d.min,d.max))-a)/(b-a);
+const val=s=>{const t=a+(b-a)*s/1000;return d.log?Math.pow(10,t):t};
+const ap=v=>{d.set(clamp(v,d.min,d.max));l.cb();refresh(l)};
+num.onchange=()=>{const v=parseFloat(num.value);isNaN(v)?refresh(l):ap(v)};
+if(rng)rng.oninput=()=>ap(val(+rng.value));
+e.querySelector('.rs').onclick=()=>ap(d.def());l.push(d)}
+
+// ================= ECLIPSE =================
+const ECL=(()=>{
+const D=Math.PI/180,RS=.2666,PIS=.00244,INC=5.145;
+const DEF={d:358000,b0:0,theta:353,mode:'solar',pitch:35,speed:1};
+const S={...DEF,playing:false};
+const wrap=a=>((a%360)+540)%360-180,base=()=>S.mode==='solar'?0:180;
+function geo(){const d=S.d,Rm=Math.asin(1737/d)/D,pm=Math.asin(6378/d)/D;return{Rm,Ru:1.02*(pm+PIS-RS),Rp:1.02*(pm+PIS+RS)}}
+const beta=th=>INC*Math.sin(th*D+Math.asin(S.b0/INC));
+function ov(r1,r2,d){if(d>=r1+r2)return 0;if(d<=Math.abs(r1-r2))return Math.PI*Math.min(r1,r2)**2;
+const a=Math.acos((d*d+r1*r1-r2*r2)/(2*d*r1)),b=Math.acos((d*d+r2*r2-r1*r1)/(2*d*r2));return r1*r1*(a-Math.sin(2*a)/2)+r2*r2*(b-Math.sin(2*b)/2)}
+function classify(mode,phi,b,G){const sep=Math.hypot(phi,b),Rm=G.Rm;let t=0,n='No eclipse right now';
+if(mode==='solar'){const Rs=RS;if(sep<Rs+Rm){if(Rm>=Rs&&sep<=Rm-Rs){t=3;n='Total solar eclipse'}else if(Rm<Rs&&sep<=Rs-Rm){t=2;n='Annular solar eclipse'}else{t=1;n='Partial solar eclipse'}}
+return{t,n,sep,mag:Math.max(0,(Rs+Rm-sep)/(2*Rs)),obs:ov(Rs,Rm,sep)/(Math.PI*Rs*Rs)}}
+if(sep<G.Rp+Rm){if(sep<=G.Ru-Rm){t=3;n='Total lunar eclipse'}else if(sep<G.Ru+Rm){t=2;n='Partial lunar eclipse'}else{t=1;n='Penumbral lunar eclipse'}}
+return{t,n,sep,mag:Math.max(0,(G.Ru+Rm-sep)/(2*Rm)),pmag:Math.max(0,(G.Rp+Rm-sep)/(2*Rm)),obs:ov(G.Ru,Rm,sep)/(Math.PI*Rm*Rm)}}
+const DESC={'Total solar eclipse':'The Moon looks bigger than the Sun and covers it completely. Day turns to twilight and the corona appears along a narrow path.',
+'Annular solar eclipse':'The Moon is near apogee, so it looks slightly smaller than the Sun and leaves a bright ring of fire.',
+'Partial solar eclipse':'The Moon passes above or below the Sun–Earth line, so only a bite is taken out of the Sun.',
+'Total lunar eclipse':'The Moon moves fully into Earth’s umbra. Sunlight bent through Earth’s atmosphere tints it deep red.',
+'Partial lunar eclipse':'Part of the Moon enters the dark umbra while the rest stays in the lighter penumbra.',
+'Penumbral lunar eclipse':'The Moon only crosses the faint outer shadow. The dimming is subtle and easy to miss.',
+'No eclipse right now':'Scrub time toward New Moon (solar) or Full Moon (lunar), press play, or jump to the peak.'};
+const stars=[...Array(150)].map((_,i)=>[(Math.sin(i*12.9898)*43758.5453%1+1)%1,(Math.sin(i*78.233)*12345.678%1+1)%1,(i%4)*.5+.7]);
+function bg(g,W,H,col,sa){g.fillStyle=col;g.fillRect(0,0,W,H);g.fillStyle='#fff';for(const s of stars){g.globalAlpha=sa*(.3+.15*s[2]);g.fillRect(s[0]*W,s[1]*H,s[2],s[2])}g.globalAlpha=1}
+const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
+function ball(g,x,y,R,lit,dark){const gr=g.createRadialGradient(x-R*.5,y-R*.2,R*.1,x,y,R*1.1);gr.addColorStop(0,lit);gr.addColorStop(1,dark);g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+function cone(g,x0,y0,len,w0,sl,fill,stroke){g.beginPath();g.moveTo(x0,y0-w0);g.lineTo(x0+len,y0-(w0+sl*len));g.lineTo(x0+len,y0+(w0+sl*len));g.lineTo(x0,y0+w0);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke()}}
+function drawOrbit(G){
+const c=$('orb'),g=c.getContext('2d'),W=c.width,H=c.height;bg(g,W,H,'#0b1020',1);
+const cx=W*.5+70,cy=H*.5,p=S.pitch*D,sp=Math.sin(p),cp=Math.cos(p),r=85+(S.d-356400)/50300*28,th=S.theta*D,Re=17,Rmp=5.5;
+const P=(x,y,z)=>[cx+x,cy+y*sp-z*cp];
+const mx=-r*Math.cos(th),my=r*Math.sin(th),mz=beta(S.theta)*16,[msx,msy]=P(mx,my,mz);ORB={cx,cy,sp,cp,mz,msx,msy};
+g.setLineDash([4,5]);g.lineWidth=1;
+g.strokeStyle='rgba(150,160,200,.35)';g.beginPath();for(let a=0;a<=360;a+=4){const[x,y]=P(-r*Math.cos(a*D),r*Math.sin(a*D),0);a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+g.strokeStyle='rgba(255,200,120,.6)';g.beginPath();for(let a=0;a<=360;a+=3){const[x,y]=P(-r*Math.cos(a*D),r*Math.sin(a*D),beta(a)*16);a?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();g.setLineDash([]);
+const sx=cx-540,sr=72,sg=g.createRadialGradient(sx,cy,sr*.5,sx,cy,sr*2.4);sg.addColorStop(0,'rgba(255,220,120,.9)');sg.addColorStop(.35,'rgba(255,170,40,.25)');sg.addColorStop(1,'rgba(255,170,40,0)');
+g.fillStyle=sg;g.beginPath();g.arc(sx,cy,sr*2.4,0,7);g.fill();ball(g,sx,cy,sr,'#fff3b0','#ffa21f');
+g.strokeStyle='rgba(255,220,140,.25)';g.beginPath();g.moveTo(sx+sr,cy);g.lineTo(cx,cy);g.stroke();
+const Lue=3.6*r;cone(g,cx,cy,4.1*r,Re,.04,'rgba(130,140,190,.16)','rgba(160,170,220,.3)');cone(g,cx,cy,Lue,Re,-Re/Lue,'rgba(0,0,0,.65)','rgba(255,150,90,.7)');
+const Lmu=r*374500/S.d;cone(g,msx,msy,2.3*r,Rmp,.09,'rgba(130,140,190,.2)','rgba(160,170,220,.35)');cone(g,msx,msy,Lmu,Rmp,-Rmp/Lmu,'rgba(0,0,0,.8)','rgba(255,150,90,.85)');
+g.setLineDash([3,4]);g.strokeStyle='rgba(255,150,90,.7)';g.beginPath();g.moveTo(msx+Lmu,msy);g.lineTo(msx+2.3*r,msy-Rmp*(2.3*r-Lmu)/Lmu);g.moveTo(msx+Lmu,msy);g.lineTo(msx+2.3*r,msy+Rmp*(2.3*r-Lmu)/Lmu);g.stroke();g.setLineDash([]);
+const depth=my*cp+mz*sp,sepL=Math.hypot(wrap(S.theta-180),beta(S.theta)),uf=ov(G.Ru,G.Rm,sepL)/(Math.PI*G.Rm*G.Rm);
+const moon=()=>{g.strokeStyle='rgba(255,255,255,.2)';g.beginPath();const[a,b]=P(mx,my,0);g.moveTo(a,b);g.lineTo(msx,msy);g.stroke();ball(g,msx,msy,Rmp+1,mix([236,233,222],[190,80,45],uf),mix([70,70,78],[40,12,8],uf))};
+if(depth<0)moon();ball(g,cx,cy,Re,'#7fc4ff','#0b2a66');if(depth>=0)moon();
+g.font='600 15px system-ui,sans-serif';g.fillStyle='#d6dcf2';g.textAlign='center';g.fillText('Sun',sx,cy+sr+24);g.fillText('Earth',cx,cy+Re+28);g.fillText('Moon',msx,msy-Rmp-12);
+g.font='13px system-ui,sans-serif';g.fillStyle='rgba(214,220,242,.7)';g.fillText('Moon shadow',msx+1.1*r+40,cy-60);g.fillText('Earth shadow',cx+2.4*r,cy+Re+46)}
+function drawSky(G,st){
+const c=$('sky'),g=c.getContext('2d'),W=c.width,H=c.height,cx=W/2,cy=H/2,phi=wrap(S.theta-base()),b=beta(S.theta),Rm=G.Rm;
+const path=z=>{g.beginPath();for(let q=-4;q<=4;q+=.05){const x=cx+q*z,y=cy-beta(base()+q)*z;q>-4?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()};
+if(S.mode==='solar'){const z=190,dk=Math.pow(st.obs,3);bg(g,W,H,mix([94,166,230],[4,5,12],dk),dk);
+if(st.t===3&&st.obs>.995){const cg=g.createRadialGradient(cx,cy,RS*z,cx,cy,RS*z*3.2);cg.addColorStop(0,'rgba(255,255,255,.95)');cg.addColorStop(.25,'rgba(190,210,255,.4)');cg.addColorStop(1,'rgba(150,170,255,0)');g.fillStyle=cg;g.beginPath();g.arc(cx,cy,RS*z*3.2,0,7);g.fill()}
+else{const hg=g.createRadialGradient(cx,cy,RS*z,cx,cy,RS*z*2);hg.addColorStop(0,'rgba(255,240,170,'+(.6*(1-dk))+')');hg.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=hg;g.beginPath();g.arc(cx,cy,RS*z*2,0,7);g.fill()}
+g.fillStyle='#fff6c4';g.beginPath();g.arc(cx,cy,RS*z,0,7);g.fill();
+g.setLineDash([4,6]);g.strokeStyle='rgba(255,255,255,.35)';path(z);g.setLineDash([]);
+g.fillStyle='#06070c';g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.arc(cx+phi*z,cy-b*z,Rm*z,0,7);g.fill();g.stroke();
+$('skycap').textContent='Sky view from Earth: Sun '+(2*RS).toFixed(3)+'° wide, Moon '+(2*Rm).toFixed(3)+'° wide. Dotted line = Moon’s path.'}
+else{const z=150;bg(g,W,H,'#05060d',1);
+g.fillStyle='rgba(120,130,170,.2)';g.beginPath();g.arc(cx,cy,G.Rp*z,0,7);g.fill();g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(cx,cy,G.Ru*z,0,7);g.fill();
+g.setLineDash([5,5]);g.strokeStyle='rgba(255,170,110,.7)';g.beginPath();g.arc(cx,cy,G.Ru*z,0,7);g.stroke();g.strokeStyle='rgba(160,170,220,.5)';g.beginPath();g.arc(cx,cy,G.Rp*z,0,7);g.stroke();
+g.strokeStyle='rgba(255,255,255,.3)';path(z);g.setLineDash([]);
+const mx=cx+phi*z,my=cy-b*z,R=Rm*z;g.save();g.beginPath();g.arc(mx,my,R,0,7);g.clip();ball(g,mx,my,R*1.3,'#f0eee4','#a5a396');
+g.fillStyle='rgba(30,30,50,.38)';g.beginPath();g.arc(cx,cy,G.Rp*z,0,7);g.fill();
+const ug=g.createRadialGradient(cx,cy,G.Ru*z*.4,cx,cy,G.Ru*z);ug.addColorStop(0,'rgba(70,14,6,.92)');ug.addColorStop(1,'rgba(150,50,25,.82)');g.fillStyle=ug;g.beginPath();g.arc(cx,cy,G.Ru*z,0,7);g.fill();g.restore();
+g.strokeStyle='rgba(255,255,255,.2)';g.beginPath();g.arc(mx,my,R,0,7);g.stroke();
+g.font='13px system-ui,sans-serif';g.textAlign='center';g.fillStyle='rgba(255,180,130,.9)';g.fillText('Umbra',cx,cy-G.Ru*z-6);g.fillStyle='rgba(180,190,230,.9)';g.fillText('Penumbra',cx,cy-G.Rp*z-6);
+$('skycap').textContent='Moon crossing Earth’s shadow. Umbra radius '+G.Ru.toFixed(2)+'°, penumbra '+G.Rp.toFixed(2)+'°.'}}
+const rows=[];rows.cb=()=>render();let ORB=null;
+const phiNow=()=>wrap(S.theta-base());
+function peak(){let bq=0,bs=1e9;for(let q=-6;q<=6;q+=.005){const s=Math.hypot(q,beta(base()+q));if(s<bs){bs=s;bq=q}}return bq}
+function render(){
+const G=geo(),phi=phiNow(),st=classify(S.mode,phi,beta(S.theta),G);
+let best={t:-1,mag:0,n:''};for(let q=-4;q<=4;q+=.02){const s=classify(S.mode,q,beta(base()+q),G);if(s.t*10+s.mag>best.t*10+best.mag)best=s}
+drawOrbit(G);drawSky(G,st);
+$('bd').className='badge '+(st.t?'t'+st.t:'');$('bd').textContent=st.n;
+if(!$('bi').firstChild)$('bi').innerHTML=ib('');if(tipBtn!==$('bi').firstChild)$('bi').firstChild.dataset.i=DESC[st.n];
+$('st').textContent=(st.t?(S.mode==='solar'?`Magnitude ${st.mag.toFixed(3)} · Sun covered ${(st.obs*100).toFixed(1)}% · `:`Umbral mag ${st.mag.toFixed(3)} · Penumbral mag ${st.pmag.toFixed(3)} · `):'')+`Separation ${st.sep.toFixed(3)}°`;
+$('pk').textContent='At peak: '+(best.t?best.n:'no eclipse (Moon misses the shadow)');
+setI('play',S.playing?'pause':'play');refresh(rows)}
+[{label:'Orbit position',info:'Moon’s place in its monthly orbit. 0° is New Moon (solar eclipses), 180° is Full Moon (lunar eclipses).',min:0,max:360,step:.1,dec:1,unit:'°',get:()=>S.theta,set:v=>S.theta=v,def:()=>DEF.theta},
+{label:'Fine scrub',info:'Moon’s offset from the exact alignment, in degrees. Use it to inch through the eclipse.',min:-8,max:8,step:.01,dec:2,unit:'°',get:()=>phiNow(),set:v=>S.theta=(base()+v+360)%360,def:()=>-7},
+{label:'Moon distance',info:'Closer (perigee) makes the Moon look bigger, which allows total solar eclipses. Farther (apogee) gives annular ones.',min:356400,max:406700,step:100,dec:0,unit:'km',get:()=>S.d,set:v=>S.d=v,def:()=>DEF.d},
+{label:'Moon height',info:'How far the Moon sits above or below the Sun–Earth line at alignment. Small means central eclipses; larger means partial or penumbral.',min:-2,max:2,step:.01,dec:2,unit:'°',get:()=>S.b0,set:v=>S.b0=v,def:()=>DEF.b0},
+{label:'Camera tilt',info:'Viewing angle of the orbital diagram. The Moon’s tilt is exaggerated.',min:5,max:85,step:1,dec:0,unit:'°',get:()=>S.pitch,set:v=>S.pitch=v,def:()=>DEF.pitch},
+{label:'Speed',info:'Playback speed. Time slows automatically near alignment.',min:.1,max:4,step:.1,dec:1,unit:'×',get:()=>S.speed,set:v=>S.speed=v,def:()=>DEF.speed}
+].forEach(d=>mkRow($('erows'),d,rows));
+const PRE={ts:['solar',358000,0,'Total solar eclipse'],as:['solar',404000,0,'Annular solar eclipse'],ps:['solar',384400,.4,'Partial solar eclipse'],tl:['lunar',384400,.15,'Total lunar eclipse'],pl:['lunar',384400,.72,'Partial lunar eclipse'],nl:['lunar',384400,1.2,'Penumbral lunar eclipse']};
+const mark=k=>document.querySelectorAll('#presets button').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+for(const k in PRE){const b=document.createElement('button');b.className='ic';b.dataset.k=k;b.title=PRE[k][3];b.innerHTML=svg(E[k],22);
+b.onclick=()=>{const[m,d,bb]=PRE[k];S.mode=m;S.d=d;S.b0=bb;S.theta=(base()-7+360)%360;S.playing=true;mark(k);render()};$('presets').appendChild(b)}
+$('presets').insertAdjacentHTML('beforeend',ib('Pick an eclipse type: total, annular and partial solar, then total, partial and penumbral lunar. Each icon sets up the geometry and starts playing.'));
+$('play').onclick=()=>{S.playing=!S.playing;render()};
+$('jump').onclick=()=>{S.theta=(base()+peak()+360)%360;S.playing=false;render()};
+function resetAll(){Object.assign(S,DEF,{playing:false});mark('ts');render()}
+$('era').onclick=resetAll;
+function tick(dt){if(S.playing){const f=.1+.9*Math.min(1,(Math.abs(phiNow())/10)**2);S.theta=(S.theta+14*S.speed*f*dt)%360;render()}}
+(()=>{const c=$('orb');let dr=false;const cc=e=>{const r=c.getBoundingClientRect(),s=c.width/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s]};c.addEventListener('touchstart',e=>{const t=e.touches[0],r=c.getBoundingClientRect(),s=c.width/r.width;if(ORB&&Math.hypot((t.clientX-r.left)*s-ORB.msx,(t.clientY-r.top)*s-ORB.msy)<34)e.preventDefault()},{passive:false});
+c.addEventListener('pointerdown',e=>{const[x,y]=cc(e);if(ORB&&Math.hypot(x-ORB.msx,y-ORB.msy)<34){dr=true;try{c.setPointerCapture(e.pointerId)}catch(_){}S.playing=false;render()}});
+c.addEventListener('pointermove',e=>{const[x,y]=cc(e);if(!ORB)return;if(dr){const yy=(y-ORB.cy+ORB.mz*ORB.cp)/Math.max(.15,ORB.sp);S.theta=((Math.atan2(yy,-(x-ORB.cx))/D)%360+360)%360;render()}else c.style.cursor=Math.hypot(x-ORB.msx,y-ORB.msy)<34?'grab':'default'});
+const u=()=>{dr=false};c.addEventListener('pointerup',u);c.addEventListener('pointercancel',u)})();
+mark('ts');return{render,tick,resetAll}})();
+
+// ================= SANDBOX =================
+const SBX=(()=>{
+const D=Math.PI/180,K=55,c=$('c'),g=c.getContext('2d'),W=c.width,H=c.height;
+const SUN={n:'Sun',au:0,r:19,c:'#ffd45a',d:1392700,day:'25 Earth days',f:'Holds 99.86% of the system’s mass. Drag it to move the whole system; raise its mass and every planet speeds up.',x:0,y:0};
+const B=[
+{n:'Mercury',au:.387,r:3.2,c:'#b5b0a8',d:4879,m:0,day:'59 Earth days',f:'Closest planet, with the fastest orbit and almost no atmosphere.'},
+{n:'Venus',au:.723,r:5.6,c:'#e8c98a',d:12104,m:0,day:'243 Earth days',f:'Spins backwards, and its day is longer than its year.'},
+{n:'Earth',au:1,r:6,c:'#4f95e8',d:12742,m:1,day:'24 hours',f:'The only world known to host life, and the stage for every eclipse.'},
+{n:'Mars',au:1.524,r:4.2,c:'#d9663f',d:6779,m:2,day:'24.6 hours',f:'Home to Olympus Mons, the tallest volcano known.'},
+{n:'Jupiter',au:5.203,r:14,c:'#d8b48a',d:139820,m:95,day:'9.9 hours',f:'Twice as massive as all the other planets combined.'},
+{n:'Saturn',au:9.537,r:12,c:'#e6d2a0',d:116460,m:146,day:'10.7 hours',f:'Its rings span 280,000 km yet are only about 10 m thick.'},
+{n:'Uranus',au:19.19,r:8.6,c:'#8fdbe0',d:50724,m:28,day:'17.2 hours',f:'Rolls around the Sun tipped on its side at 98°.'},
+{n:'Neptune',au:30.07,r:8.4,c:'#4a6fe3',d:49244,m:16,day:'16.1 hours',f:'Has the fastest winds in the solar system, above 2,000 km/h.'}];
+const SP=[.02,-.02,.12,.12,.3,.25,-.15,.2];B.forEach((b,i)=>{b.a0=b.a=i*.85+.4;b.au0=b.au;b.rot=0;b.spin=b.spin0=SP[i]});
+const EARTH=B[2],MOON={n:'Moon',r:1.9,c:'#cfcfd4',d:3474,day:'27.3 Earth days',f:'Always shows Earth the same face. Its orbit is tilted about 5°, which is why eclipses are rare.',mr:13,a:0};
+const ALL=[MOON,SUN,...B];SUN.rot=0;SUN.spin=SUN.spin0=.05;MOON.rot=Math.PI;MOON.spin=0;MOON.sync=true;
+const belt=[...Array(280)].map(()=>({au:2.15+Math.random()*1.1,a:Math.random()*6.283,s:.6+Math.random()*1.1}));
+const stars=[...Array(160)].map((_,i)=>[(Math.sin(i*12.9898)*43758.5453%1+1)%1,(Math.sin(i*78.233)*12345.678%1+1)%1,(i%4)*.5+.6]);
+const DEF={spd:.1,M:1,zt:1};let hold=false;
+let cam={x:0,y:0,z:1,zt:1},sel=EARTH,follow=false,paused=false,M=1,spd=.1,yrs=0,showOrb=true,showLbl=true,hover=null,drag=null,pinch=0;
+const ptr=new Map(),w2s=(x,y)=>[W/2+(x-cam.x)*cam.z,H/2+(y-cam.y)*cam.z],s2w=(x,y)=>[(x-W/2)/cam.z+cam.x,(y-H/2)/cam.z+cam.y];
+function pos(b){if(b===SUN)return[SUN.x,SUN.y];if(b===MOON){const e=pos(EARTH);return[e[0]+MOON.mr*Math.cos(MOON.a),e[1]+MOON.mr*Math.sin(MOON.a)]}const r=K*Math.sqrt(b.au);return[SUN.x+r*Math.cos(b.a),SUN.y+r*Math.sin(b.a)]}
+const period=b=>Math.pow(b.au,1.5)/Math.sqrt(M),deg=a=>((a/D%360)+360)%360;
+function cp(e){const r=c.getBoundingClientRect(),s=W/r.width;return[(e.clientX-r.left)*s,(e.clientY-r.top)*s]}
+function hit(x,y){let best=null,bd=1e9;for(const b of ALL){const[sx,sy]=w2s(...pos(b)),d=Math.hypot(sx-x,sy-y);if(d<Math.max(b.r*cam.z+8,14)&&d<bd){bd=d;best=b}}return best}
+function spots(x,y,R,rot,a,b){g.save();g.beginPath();g.arc(x,y,R,0,7);g.clip();g.fillStyle=a;g.beginPath();g.arc(x+Math.cos(rot)*R*.55,y+Math.sin(rot)*R*.55,R*.24,0,7);g.fill();g.fillStyle=b;g.beginPath();g.arc(x+Math.cos(rot+2.3)*R*.4,y+Math.sin(rot+2.3)*R*.4,R*.15,0,7);g.fill();g.restore()}
+function shade(x,y,R,col,rot){const[ox,oy]=w2s(SUN.x,SUN.y);g.fillStyle=col;g.beginPath();g.arc(x,y,R,0,7);g.fill();spots(x,y,R,rot,'rgba(0,0,0,.32)','rgba(255,255,255,.28)');const L=Math.hypot(x-ox,y-oy)||1,ux=(x-ox)/L,uy=(y-oy)/L;
+const gr=g.createLinearGradient(x-ux*R,y-uy*R,x+ux*R,y+uy*R);gr.addColorStop(.35,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,10,.75)');g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill()}
+function draw(){
+g.fillStyle='#05060d';g.fillRect(0,0,W,H);g.fillStyle='#fff';for(const s of stars){g.globalAlpha=.25+.15*s[2];g.fillRect(s[0]*W,s[1]*H,s[2],s[2])}g.globalAlpha=1;
+const[ox,oy]=w2s(SUN.x,SUN.y);
+if(showOrb)for(const b of B){g.strokeStyle=b===sel?'rgba(255,200,110,.8)':'rgba(150,160,200,.22)';g.lineWidth=b===sel?1.6:1;g.beginPath();g.arc(ox,oy,K*Math.sqrt(b.au)*cam.z,0,7);g.stroke()}
+g.fillStyle='rgba(190,185,170,.75)';for(const d of belt){const r=K*Math.sqrt(d.au)*cam.z;g.fillRect(ox+r*Math.cos(d.a),oy+r*Math.sin(d.a),d.s,d.s)}
+const sg=g.createRadialGradient(ox,oy,SUN.r*cam.z*.5,ox,oy,SUN.r*cam.z*3);sg.addColorStop(0,'rgba(255,220,120,.9)');sg.addColorStop(.4,'rgba(255,170,40,.25)');sg.addColorStop(1,'rgba(255,170,40,0)');
+g.fillStyle=sg;g.beginPath();g.arc(ox,oy,SUN.r*cam.z*3,0,7);g.fill();
+const sgr=g.createRadialGradient(ox-5,oy-5,2,ox,oy,SUN.r*cam.z);sgr.addColorStop(0,'#fff6c0');sgr.addColorStop(1,'#ffa526');g.fillStyle=sgr;g.beginPath();g.arc(ox,oy,SUN.r*cam.z,0,7);g.fill();spots(ox,oy,SUN.r*cam.z,SUN.rot,'rgba(190,80,0,.4)','rgba(255,255,220,.45)');
+g.font='600 13px system-ui,sans-serif';g.textAlign='left';
+const ring=(x,y,R,b)=>{if(b===sel){g.setLineDash([4,4]);g.strokeStyle='#ffcf80';g.lineWidth=1.5;g.beginPath();g.arc(x,y,R+7,0,7);g.stroke();g.setLineDash([])}};
+const lab=(b,x,y,R)=>{if(showLbl||b===sel||b===hover){g.fillStyle=b===sel?'#ffcf80':'rgba(220,226,245,.85)';g.fillText(b.n,x+R+6,y+4)}};
+ring(ox,oy,SUN.r*cam.z,SUN);lab(SUN,ox,oy,SUN.r*cam.z);
+for(const b of B){const[x,y]=w2s(...pos(b)),R=b.r*cam.z;
+if(b.n==='Saturn'){g.strokeStyle='rgba(230,210,160,.8)';g.lineWidth=Math.max(1.5,2.5*cam.z);g.beginPath();g.ellipse(x,y,R*2,R*.75,-.45,0,Math.PI*2);g.stroke()}
+shade(x,y,R,b.c,b.rot);
+if(b.n==='Saturn'){g.beginPath();g.ellipse(x,y,R*2,R*.75,-.45,0,Math.PI);g.stroke()}
+if(b===EARTH){const mr=MOON.mr*cam.z;g.strokeStyle='rgba(200,200,220,.25)';g.lineWidth=1;g.beginPath();g.arc(x,y,mr,0,7);g.stroke();const[mx,my]=w2s(...pos(MOON)),mR=Math.max(1.4,MOON.r*cam.z);shade(mx,my,mR,MOON.c,MOON.rot);ring(mx,my,mR,MOON);lab(MOON,mx,my,mR)}
+ring(x,y,R,b);lab(b,x,y,R)}
+handleDraw()}
+// info panel
+function hpos(){const[x,y]=w2s(...pos(sel)),R=(sel===MOON?Math.max(1.4,MOON.r*cam.z):sel.r*cam.z)+20;return[x,y,x+R*Math.cos(sel.rot),y+R*Math.sin(sel.rot)]}
+function handleDraw(){const[x,y,hx,hy]=hpos();g.strokeStyle='rgba(255,207,128,.7)';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(hx,hy);g.stroke();g.fillStyle='#ffcf80';g.beginPath();g.arc(hx,hy,6,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1;g.stroke()}
+function rotF(b){return[{label:'Rotation',info:'Spin angle of the body. Drag the orange handle on a selected body, or type an angle.',min:0,max:360,step:1,dec:0,unit:'°',get:()=>deg(b.rot),set:v=>b.rot=v*D,def:()=>b===MOON?deg(MOON.a+Math.PI):0},{label:'Spin',info:'Spin speed in turns per real second. Negative spins the other way. It does not depend on time speed.'+(b===MOON?' 0 locks the Moon to face Earth.':''),min:-1,max:1,step:.01,dec:2,unit:'rev/s',get:()=>b===MOON?(MOON.sync?0:MOON.spin):b.spin,set:v=>{if(b===MOON){MOON.sync=v===0;MOON.spin=v}else b.spin=v},def:()=>b===MOON?0:b.spin0}]}
+let IR=[],ST=[];IR.cb=()=>{};
+function fields(b){if(b===SUN)return[{label:'Position X',info:'Moves the Sun and every orbit with it.',min:-12,max:12,step:.01,dec:2,unit:'u',get:()=>SUN.x/K,set:v=>SUN.x=v*K,def:()=>0},{label:'Position Y',min:-12,max:12,step:.01,dec:2,unit:'u',get:()=>SUN.y/K,set:v=>SUN.y=v*K,def:()=>0}];
+if(b===MOON)return[{label:'Distance',info:'Moon–Earth distance. Real average is 384,400 km.',min:270,max:2000,step:1,dec:0,unit:'k km',log:1,get:()=>MOON.mr/13*384.4,set:v=>MOON.mr=13*v/384.4,def:()=>384.4},{label:'Angle',min:0,max:360,step:1,dec:0,unit:'°',get:()=>deg(MOON.a),set:v=>MOON.a=v*D,def:()=>0}];
+return[{label:'Distance',info:'Distance from the Sun in astronomical units (1 AU = Earth’s average distance). Year length follows Kepler’s third law.',min:.15,max:48,step:.01,dec:2,unit:'AU',log:1,get:()=>b.au,set:v=>b.au=v,def:()=>b.au0},{label:'Angle',info:'Position around the orbit.',min:0,max:360,step:1,dec:0,unit:'°',get:()=>deg(b.a),set:v=>b.a=v*D,def:()=>b.a0/D}]}
+function stats(b){if(b===SUN)return[['Diameter',()=>'1,392,700 km'],['Rotation',()=>b.day],['Mass here',()=>M.toFixed(2)+'× real']];
+if(b===MOON)return[['Orbit period',()=>'27.3 days'],['Diameter',()=>'3,474 km'],['Rotation',()=>b.day]];
+return[['Year length',()=>{const T=period(b);return T<1?(T*365.25).toFixed(0)+' days':T.toFixed(2)+' years'}],['Orbital speed',()=>(29.78*Math.sqrt(M/b.au)).toFixed(1)+' km/s'],['Diameter',()=>b.d.toLocaleString()+' km'],['Moons',()=>b.m],['Day length',()=>b.day]]}
+function buildInfo(){const b=sel;$('ih').innerHTML=`<span class="dot" style="background:${b.c}"></span><b>${b.n}</b>`;$('ii').innerHTML=ib(b.f);
+$('ied').innerHTML='';IR.length=0;fields(b).concat(rotF(b)).forEach(d=>mkRow($('ied'),d,IR));ST=stats(b);$('ist').innerHTML=ST.map((s,i)=>`<tr><td>${s[0]}</td><td id="st${i}"></td></tr>`).join('');
+document.querySelectorAll('#chips button').forEach(x=>x.classList.toggle('on',x.title===b.n));updInfo()}
+function updInfo(){refresh(IR);ST.forEach((s,i)=>{const e=$('st'+i);if(e)e.textContent=s[1]()});}
+const rows=[];rows.cb=()=>{};
+[{label:'Time speed',info:'Earth years that pass per real second. 0.1 is about 36 days per second.',min:.001,max:20,step:.001,dec:3,unit:'yr/s',log:1,get:()=>spd,set:v=>spd=v,def:()=>DEF.spd},
+{label:'Sun’s mass',info:'Heavier Sun means stronger gravity, so every planet orbits faster.',min:.25,max:3,step:.01,dec:2,unit:'×',get:()=>M,set:v=>M=v,def:()=>DEF.M},
+{label:'Zoom',info:'Also works with scroll wheel or pinch.',min:.25,max:12,step:.01,dec:2,unit:'×',log:1,get:()=>cam.zt,set:v=>cam.zt=v,def:()=>DEF.zt}
+].forEach(d=>mkRow($('srows'),d,rows));
+function uiState(){setI('pp',paused?'play':'pause');$('fo').classList.toggle('on',follow);$('orbt').classList.toggle('on',showOrb);$('lb').classList.toggle('on',showLbl);$('hold').classList.toggle('on',hold);$('el').textContent='Elapsed: '+yrs.toFixed(2)+' Earth years';refresh(rows)}
+let fr=0;
+function tick(dt){if(!paused){const k=dt*spd;yrs+=k;for(const b of B)if(!(drag&&drag.b===b)&&!b.pin)b.a+=6.283*k/period(b);if(!(drag&&drag.moon)&&!MOON.pin){const da=6.283*k/.0748;MOON.a+=da;if(MOON.sync)MOON.rot+=da}for(const b of [SUN,...B,MOON])if(!(drag&&drag.rot&&sel===b)&&!(b===MOON&&MOON.sync))b.rot+=b.spin*6.283*dt;for(const d of belt)d.a+=6.283*k*Math.sqrt(M)/Math.pow(d.au,1.5)}
+if(follow){const[x,y]=pos(sel);cam.x+=(x-cam.x)*.12;cam.y+=(y-cam.y)*.12}
+cam.z+=(cam.zt-cam.z)*.15;draw();if(fr++%4===0){updInfo();uiState()}}
+c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(_){}const[x,y]=cp(e);ptr.set(e.pointerId,[x,y]);
+if(ptr.size===2){const[a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);drag=null;return}
+const hp=hpos();if(Math.hypot(hp[2]-x,hp[3]-y)<14){drag={rot:1};c.style.cursor='grabbing';return}const h=hit(x,y);if(h){if(h!==sel){sel=h;buildInfo()}const[wx,wy]=s2w(x,y);drag=h===SUN?{sun:1,dx:SUN.x-wx,dy:SUN.y-wy}:h===MOON?{moon:1}:{b:h};c.style.cursor='grabbing'}else drag={pan:1}});
+c.addEventListener('pointermove',e=>{const[x,y]=cp(e),p=ptr.get(e.pointerId);
+if(ptr.size===2&&p){ptr.set(e.pointerId,[x,y]);const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zt=cam.z=clamp(cam.z*d/pinch,.25,12);pinch=d;return}
+if(!p){hover=hit(x,y);c.style.cursor=hover?'pointer':'grab';return}
+const dx=x-p[0],dy=y-p[1];ptr.set(e.pointerId,[x,y]);const[wx,wy]=s2w(x,y);
+if(!drag)return;
+if(drag.rot){const[sx,sy]=w2s(...pos(sel));sel.rot=Math.atan2(y-sy,x-sx);return}
+if(drag.b){const rx=wx-SUN.x,ry=wy-SUN.y;drag.b.au=clamp(Math.pow(Math.hypot(rx,ry)/K,2),.15,48);drag.b.a=Math.atan2(ry,rx)}
+else if(drag.sun){SUN.x=wx+drag.dx;SUN.y=wy+drag.dy}
+else if(drag.moon){const[ex,ey]=pos(EARTH);MOON.mr=clamp(Math.hypot(wx-ex,wy-ey),9,70);MOON.a=Math.atan2(wy-ey,wx-ex)}
+else if(drag.pan){cam.x-=dx/cam.z;cam.y-=dy/cam.z;follow=false}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;if(!ptr.size){if(hold&&drag){if(drag.b)drag.b.pin=true;if(drag.moon)MOON.pin=true}drag=null;c.style.cursor='grab'}};
+c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+c.addEventListener('dblclick',e=>{const h=hit(...cp(e));if(h){sel=h;follow=true;cam.zt=Math.max(cam.zt,2.5);buildInfo()}});
+c.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=cp(e),b4=s2w(x,y);cam.z=cam.zt=clamp(cam.z*Math.exp(-e.deltaY*.0015),.25,12);if(!follow){const a=s2w(x,y);cam.x+=b4[0]-a[0];cam.y+=b4[1]-a[1]}},{passive:false});
+ALL.filter(b=>b!==MOON||1).sort((a,b)=>(a===SUN?-1:b===SUN?1:0)).forEach(b=>{const el=document.createElement('button');el.className='chip';el.title=b.n;el.setAttribute('aria-label',b.n);el.style.background=b.c;el.textContent=b.n.slice(0,2);el.style.color=(parseInt(b.c.slice(1,3),16)*.3+parseInt(b.c.slice(3,5),16)*.59+parseInt(b.c.slice(5,7),16)*.11)>140?'#111':'#fff';el.onclick=()=>{sel=b;follow=true;cam.zt=b===SUN?1.2:b===MOON?6:3;buildInfo()};$('chips').appendChild(el)});
+function resetPos(){B.forEach(b=>{b.au=b.au0;b.a=b.a0});SUN.x=SUN.y=0;MOON.mr=13;MOON.a=0;[SUN,...B].forEach(b=>{b.rot=0;b.pin=false});MOON.pin=false;MOON.rot=Math.PI;MOON.sync=true;updInfo()}
+function resetAll(){resetPos();[SUN,...B].forEach(b=>b.spin=b.spin0);MOON.spin=0;spd=DEF.spd;M=DEF.M;cam.zt=1;cam.x=cam.y=0;follow=false;paused=false;showOrb=showLbl=true;sel=EARTH;yrs=0;buildInfo();uiState()}
+$('pp').onclick=()=>{paused=!paused};$('fo').onclick=()=>{follow=!follow};
+$('orbt').onclick=()=>{showOrb=!showOrb};$('lb').onclick=()=>{showLbl=!showLbl};$('rp').onclick=resetPos;$('hold').onclick=()=>{hold=!hold;if(!hold){B.forEach(b=>b.pin=false);MOON.pin=false}};$('sra').onclick=resetAll;
+buildInfo();uiState();
+return{tick,resetAll,show:()=>{buildInfo();uiState()}}})();
+
+// ================= SHELL =================
+const hi=$('hi');hi.innerHTML=ib('Eclipse tab: pick an eclipse icon and press play, scrub time, jump to the peak, or drag the Moon in the orbit view by hand. Sandbox tab: drag any body (planets, Moon, Sun) to reposition it, drag empty space to pan, scroll or pinch to zoom, double-click a body to follow it. The pin icon keeps dropped bodies where you place them. Drag the orange handle on the selected body to rotate it. Number boxes can be typed into; ↺ resets one control.');
+$('t1').innerHTML=svg(I.tE,20);$('t2').innerHTML=svg(I.tS,20);$('ra').innerHTML=svg(I.resetall,20);
+['play','jump','era','pp','fo','orbt','lb','rp','sra','hold'].forEach(id=>{const k={play:'play',jump:'jump',era:'resetall',pp:'pause',fo:'follow',orbt:'orbit',lb:'label',rp:'home',hold:'pin',sra:'resetall'}[id];setI(id,k)});
+let tab=1;
+function show(n){tab=n;$('p1').style.display=n===1?'block':'none';$('p2').style.display=n===2?'block':'none';$('t1').classList.toggle('on',n===1);$('t2').classList.toggle('on',n===2);$('ttl').textContent=n===1?'Eclipse Lab':'Solar Sandbox';n===1?ECL.render():SBX.show()}
+$('t1').onclick=()=>show(1);$('t2').onclick=()=>show(2);$('ra').onclick=()=>{ECL.resetAll();SBX.resetAll()};
+show(1);let last=0;
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;tab===1?ECL.tick(dt):SBX.tick(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script></body></html>

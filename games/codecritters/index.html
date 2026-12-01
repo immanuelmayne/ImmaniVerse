@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CodeCritters</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f1faf2;--card:#fff;--ink:#12343b;--mute:#4d6e72;--leaf:#2f8f5b;--sun:#ffd166;--berry:#e0457b;--line:#b9dcc4;--code:#12343b;--codeink:#e8f6ec;--ok:#d6f5df;--bad:#fde0ea;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d2328;--card:#15353c;--ink:#e8f6ec;--mute:#9cc2c4;--leaf:#6fd39a;--line:#2c6468;--code:#071417;--ok:#1d4a36;--bad:#4a2030}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:440px;min-height:100vh;padding:14px 16px 90px}
+.top{display:flex;align-items:center;gap:8px}
+.stat{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:16px;padding:4px 10px;border-radius:999px;background:var(--card);border:2px solid var(--line)}
+.sp{flex:1}
+.ib{width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 18px/1 "Fredoka",system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.ib:hover{border-color:var(--leaf)}
+.ib:focus-visible,.chip:focus-visible,.node:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.ib.go{background:var(--leaf);border-color:var(--leaf);color:#fff;width:46px;height:46px;font-size:22px}
+.ib[disabled]{opacity:.4;cursor:default}
+.hint{margin:10px 0 0;padding:12px 14px;background:var(--card);border:2px solid var(--line);border-radius:14px;font-size:15px;line-height:1.5;color:var(--mute)}
+.hint[hidden]{display:none}
+.tabs{display:flex;gap:6px;margin:14px 0}
+.tab{flex:1;padding:8px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Fredoka",system-ui,sans-serif;cursor:pointer}
+.tab.on{background:var(--sun);border-color:var(--sun);color:#12343b}
+.path{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px}
+.node{display:flex;align-items:center;gap:10px;width:86%;padding:10px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 17px "Fredoka",system-ui,sans-serif;cursor:pointer;text-align:left}
+.node:nth-child(odd){align-self:flex-start}.node:nth-child(even){align-self:flex-end}
+.node .e{font-size:24px}.node small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.node.done{border-color:var(--leaf)}
+.node.next{border-color:var(--berry);box-shadow:0 0 0 3px color-mix(in srgb,var(--berry) 25%,transparent)}
+.node[disabled]{opacity:.45;cursor:default}
+.prog{height:12px;flex:1;background:var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--leaf);transition:width .3s}
+.q{font-size:21px;font-weight:600;margin:20px 0 12px;line-height:1.3}
+pre{margin:0 0 12px;padding:14px;background:var(--code);color:var(--codeink);border-radius:14px;font:15px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+.opts{display:grid;gap:8px}
+.opt{padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 16px ui-monospace,Menlo,Consolas,monospace;text-align:left;cursor:pointer}
+.opt.sel{border-color:var(--leaf);background:var(--ok)}
+.bank,.ans{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;min-height:44px}
+.chip{padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 15px ui-monospace,Menlo,Consolas,monospace;cursor:pointer}
+.chip.used{opacity:.3}
+.ans.lines{flex-direction:column;border:2px dashed var(--line);border-radius:14px;padding:8px}
+.ans.lines .chip{text-align:left;background:var(--code);color:var(--codeink);border-color:var(--code)}
+.blank{display:inline-block;min-width:54px;padding:0 6px;border-radius:6px;background:var(--sun);color:#12343b;text-align:center;cursor:pointer}
+.fb{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:center;background:var(--bg);border-top:2px solid var(--line)}
+.fb>div{width:100%;max-width:440px;display:flex;align-items:center;gap:10px}
+.fb.ok{background:var(--ok)}.fb.bad{background:var(--bad)}
+.fb b{flex:1;font-size:15px;line-height:1.35}
+.tl{font-size:17px;line-height:1.55;margin:0 0 12px}.done-s{text-align:center;margin-top:50px}.done-s .big{font-size:70px}
+.done-s h2{margin:8px 0}.done-s p{color:var(--mute);margin:4px 0 18px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+function m(q,o,a,c){return{k:"mc",q:q,o:o,a:a,c:c}}
+function f(q,c,b,a){return{k:"fill",q:q,c:c,b:b,a:a}}
+function o(q,l){return{k:"order",q:q,l:l}}
+var C={
+js:{n:"JavaScript",ls:[
+{t:"Printing",e:"💬",h:"console.log() prints a message so you can see it. Text goes inside quotes, which tell JavaScript it is text and not code.",s:'console.log("Hi Fox");',r:"Hi Fox",x:[
+m("Which line prints the word Hi?",['console.log("Hi");','print Hi','console("Hi")'],0),
+f("Print the message.",'console.___("Hello");',["log","say","print"],["log"]),
+m("What does this print?",["4","2 + 2","nothing"],1,'console.log("2 + 2");'),
+o("Order the lines.",['console.log("Ready");','console.log("Set");','console.log("Go");'])]},
+{t:"Variables",e:"📦",h:"A variable is a labeled box that stores a value. let makes one you can change later. const makes one you cannot change.",s:"let lives = 3;\nlives = 2;\nconsole.log(lives);",r:"2",x:[
+m("Which keyword declares a variable you can change?",["let","const","fix"],0),
+f("Complete the declaration.",'___ name = "Fox";',["let","name","print"],["let"]),
+m("What does this print?",["3","5","2"],1,"let n = 3;\nn = n + 2;\nconsole.log(n);"),
+o("Put the lines in order.",["let lives = 3;","lives = lives - 1;","console.log(lives);"])]},
+{t:"Math",e:"🧮",h:"JavaScript does math with + - * and /. The % symbol gives the remainder after dividing. Multiplication happens before addition.",s:"console.log(7 + 3 * 2);\nconsole.log(7 % 3);",r:"13, then 1",x:[
+m("What does 10 / 2 give?",["5","20","8"],0),
+f("Multiply the numbers.","console.log(4 ___ 3);",["*","x","+"],["*"]),
+m("What does this print?",["2","1","0"],1,"console.log(5 % 2);"),
+o("Order the lines.",["let a = 6;","let b = a * 2;","console.log(b);"])]},
+{t:"Conditions",e:"🔀",h:"An if statement runs code only when its condition is true. else runs when it is false. Use === to check that two values are equal.",s:'let hp = 0;\nif (hp > 0) {\n  console.log("alive");\n} else {\n  console.log("game over");\n}',r:"game over",x:[
+m("When does code inside if (x > 5) run?",["x is less than 5","x is bigger than 5","x equals 5"],1),
+f("Run only when score equals 10.","if (score ___ 10) {\n  win();\n}",["===",">","="],["==="]),
+m("What does this print?",["big","small","nothing"],1,'let a = 4;\nif (a > 5) { console.log("big"); }\nelse { console.log("small"); }'),
+o("Build the if / else.",["if (hp > 0) {","  play();","} else {","  gameOver();","}"])]},
+{t:"Logic",e:"🧠",h:"&& means AND: both sides must be true. || means OR: at least one side must be true. ! flips true to false.",s:"let hp = 5;\nlet key = true;\nconsole.log(hp > 0 && key);\nconsole.log(hp > 9 || key);",r:"true, then true",x:[
+m("What is true && false?",["true","false","error"],1),
+f("Run when either side is true.","if (a ___ b) { go(); }",["||","&&","!"],["||"]),
+m("What does this print?",["true","false","3"],1,"console.log(3 > 1 && 2 > 5);"),
+o("Order the check.",["let ok = true;","if (ok && hp > 0) {","  play();","}"])]},
+{t:"Loops",e:"🔁",h:"A for loop repeats code. It has a start, a stop condition and a step. for (let i = 0; i < 3; i++) runs with i = 0, 1 and 2, so three times.",s:"for (let i = 0; i < 3; i++) {\n  console.log(i);\n}",r:"0, 1, 2",x:[
+m("How many times does this loop run?",["2","3","4"],1,"for (let i = 0; i < 3; i++) {}"),
+f("Make the loop run 5 times.","for (let i = 0; i ___ 5; i++) {}",["<","<=",">"],["<"]),
+m("What does this print?",["3","6","9"],1,"let s = 0;\nfor (let i = 1; i <= 3; i++) { s += i; }\nconsole.log(s);"),
+o("Order the loop.",["let total = 0;","for (let i = 0; i < 4; i++) {","  total += 2;","}"])]},
+{t:"Functions",e:"⚙️",h:"A function is a reusable set of steps. Define it once with function, then run it by writing its name followed by ().",s:'function hi() {\n  console.log("Hi!");\n}\nhi();\nhi();',r:"Hi! prints twice",x:[
+m("How do you run a function named jump?",["jump()","run jump","jump{}"],0),
+f("Define the function.",'___ greet() {\n  console.log("Hey");\n}',["function","let","loop"],["function"]),
+m("What does this print?",["2","2 then 2","nothing"],1,"function two() { console.log(2); }\ntwo();\ntwo();"),
+o("Order the function.",["function add(a, b) {","  return a + b;","}","console.log(add(2, 3));"])]},
+{t:"Arrays",e:"🗂️",h:"An array is a list of values in square brackets. Counting starts at 0, so the first item is index 0. .length tells you how many items there are.",s:'let pets = ["fox", "owl", "cat"];\nconsole.log(pets[0]);\nconsole.log(pets.length);',r:"fox, then 3",x:[
+m("Which index is the first item?",["0","1","first"],0),
+f("Get the second item.",'let a = ["x", "y", "z"];\nconsole.log(a[___]);',["1","2","0"],["1"]),
+m("What does this print?",["2","3","7"],1,"let a = [5, 6, 7];\nconsole.log(a.length);"),
+o("Order the lines.",["let pets = [];",'pets.push("fox");',"console.log(pets.length);"])]}]},
+html:{n:"HTML",ls:[
+{t:"Tags",e:"🏷️",h:"HTML uses tags to mark up content. Most tags come in pairs: an opening tag like <p> and a closing tag like </p> with a slash.",s:"<h1>Critters</h1>\n<p>Meet the fox.</p>",r:"A big heading, then a paragraph",x:[
+m("Which tag makes the biggest heading?",["<h1>","<head>","<big>"],0),
+f("Close the paragraph.","<p>Hello</___>",["p","/p","h1"],["p"]),
+m("Which is a closing tag?",["<b>","</b>","<b/"],1),
+o("Order the heading.",["<h1>","  Critters","</h1>"])]},
+{t:"Text",e:"🔤",h:"<strong> makes text bold and <em> makes it italic. <br> breaks a line. These tags go inside a paragraph.",s:"<p>Be <strong>brave</strong> and <em>kind</em>.</p>",r:"Be brave (bold) and kind (italic).",x:[
+m("Which tag makes text bold?",["<strong>","<bold>","<em>"],0),
+f("Make the word italic.","<p>So <___>cute</em>!</p>",["em","i2","strong"],["em"]),
+m("Which tag starts a new line?",["<br>","<nl>","<lb>"],0),
+o("Order the paragraph.",["<p>","  Hello <strong>world</strong>","</p>"])]},
+{t:"Links",e:"🔗",h:"The <a> tag makes a link. Its href attribute holds the address the link goes to.",s:'<a href="https://example.com">Visit</a>',r:"A clickable link that says Visit",x:[
+m("Which attribute holds a link's address?",["src","href","link"],1),
+f("Complete the link.",'<a ___="https://example.com">Visit</a>',["href","src","alt"],["href"]),
+m("What shows on the page?",["Visit","example.com","href"],0,'<a href="https://example.com">Visit</a>'),
+o("Order the link.",['<a href="/home">',"  Go home","</a>"])]},
+{t:"Images",e:"🖼️",h:"The <img> tag shows a picture. src is the file, and alt is a text description for people who cannot see the image. It has no closing tag.",s:'<img src="fox.png" alt="A fox">',r:"The picture fox.png",x:[
+m("Which tag shows a picture?",["<pic>","<img>","<photo>"],1),
+f("Describe the image.",'<img src="fox.png" ___="A fox">',["alt","href","name"],["alt"]),
+m("Which attribute is the file name?",["src","alt","file"],0),
+o("Order the tag.",["<img","  src=\"fox.png\"","  alt=\"A fox\">"])]},
+{t:"Lists",e:"📋",h:"<ul> makes a bulleted list and <ol> a numbered one. Each item goes inside its own <li> tag.",s:"<ul>\n  <li>Apples</li>\n  <li>Pears</li>\n</ul>",r:"A bulleted list with two items",x:[
+m("Which tag wraps a bulleted list?",["<ul>","<ol>","<li>"],0),
+f("Add a list item.","<ul>\n  <___>Apples</li>\n</ul>",["li","ol","p"],["li"]),
+m("Which tag makes a numbered list?",["<ul>","<ol>","<nl>"],1),
+o("Order the list.",["<ul>","  <li>One</li>","  <li>Two</li>","</ul>"])]},
+{t:"Page structure",e:"🏠",h:"A full page lives inside <html>. <head> holds the title and settings. <body> holds everything people see.",s:"<html>\n  <head><title>Fox</title></head>\n  <body><h1>Hi</h1></body>\n</html>",r:"A page titled Fox showing Hi",x:[
+m("Where does visible content go?",["<body>","<head>","<title>"],0),
+f("Add the page title.","<head>\n  <___>My page</title>\n</head>",["title","h1","body"],["title"]),
+m("What wraps the whole page?",["<html>","<page>","<main>"],0),
+o("Order the page.",["<html>","  <body>","    <h1>Hi</h1>","  </body>","</html>"])]}]},
+css:{n:"CSS",ls:[
+{t:"Selectors",e:"🎯",h:"CSS styles HTML. A selector picks what to style, and rules go inside curly braces as property: value; pairs.",s:"p {\n  color: green;\n}",r:"Every paragraph turns green",x:[
+m("What does p { color: red; } style?",["Paragraphs","Everything","Links"],0),
+f("Style the headings.","___ {\n  color: blue;\n}",["h1","color","blue"],["h1"]),
+m("What ends a CSS declaration?",["A semicolon","A period","A comma"],0),
+o("Order the rule.",["h1 {","  color: purple;","}"])]},
+{t:"Colors",e:"🎨",h:"color sets text color. background sets what's behind it. You can use names like red or hex codes like #ff0000.",s:"body {\n  background: #fff3d6;\n  color: #12343b;\n}",r:"Dark teal text on a warm cream page",x:[
+m("Which property changes text color?",["color","paint","text"],0),
+f("Set the background.","body {\n  ___: yellow;\n}",["background","color","fill"],["background"]),
+m("Which is a hex color?",["#ff0000","ff0000#","red%"],0),
+o("Order the rule.",["p {","  color: teal;","  background: white;","}"])]},
+{t:"Spacing",e:"📐",h:"padding adds space inside an element, around its content. margin adds space outside it, between elements. Both use units like px.",s:".card {\n  padding: 16px;\n  margin: 8px;\n}",r:"16px of room inside the card, 8px outside",x:[
+m("Which property adds space inside an element?",["padding","margin","gap"],0),
+f("Add space outside.",".box {\n  ___: 10px;\n}",["margin","padding","color"],["margin"]),
+m("What unit is 12px?",["Pixels","Points","Percent"],0),
+o("Order the rule.",[".card {","  padding: 12px;","  margin: 6px;","}"])]},
+{t:"Text",e:"🅰️",h:"font-size sets how big text is. font-weight sets how bold. text-align moves text left, center or right.",s:"h1 {\n  font-size: 32px;\n  text-align: center;\n}",r:"A large heading in the middle",x:[
+m("Which property sets text size?",["font-size","text-big","size"],0),
+f("Center the text.","h1 {\n  ___: center;\n}",["text-align","font-size","margin"],["text-align"]),
+m("What does font-weight: bold do?",["Makes text bold","Makes text big","Makes text blue"],0),
+o("Order the rule.",["h2 {","  font-size: 24px;","  font-weight: bold;","}"])]},
+{t:"Flexbox",e:"📦",h:"display: flex lines children up in a row. justify-content spreads them along the row, and gap adds space between them.",s:".row {\n  display: flex;\n  gap: 8px;\n}",r:"Children sit side by side with 8px between",x:[
+m("Which value turns on flexbox?",["flex","row","grid-x"],0,"display: ___;"),
+f("Space the items.",".row {\n  display: flex;\n  ___: 8px;\n}",["gap","pad","flow"],["gap"]),
+m("What does display: flex do to children?",["Lines them up in a row","Hides them","Makes them red"],0),
+o("Order the rule.",[".row {","  display: flex;","  gap: 8px;","}"])]}]}};
+var S={xp:0,streak:0,hearts:5,done:{js:0,html:0},tab:"js",view:"home"},L=null;
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function bar(){return '<div class="top"><span class="stat" title="Streak">🔥 '+S.streak+'</span><span class="stat" title="XP">⭐ '+S.xp+'</span><span class="stat" title="Hearts">❤️ '+S.hearts+'</span><span class="sp"></span>'}
+function home(){S.view="home";var c=C[S.tab],d=S.done[S.tab],h=bar()+'<button class="ib" id="info" aria-label="About" aria-expanded="false" title="About">ⓘ</button></div>';
+ h+='<p class="hint" id="hint" hidden>Pick a lesson, read what it teaches, then answer 4 quick exercises. Each right answer earns 10 XP, each miss costs a heart. Finish a lesson to extend your streak and unlock the next one.</p>';
+ h+='<div class="tabs">'+Object.keys(C).map(function(k){return '<button class="tab'+(k===S.tab?' on':'')+'" data-tab="'+k+'">'+C[k].n+'</button>'}).join("")+'</div><div class="path">';
+ c.ls.forEach(function(l,i){var st=i<d?"done":i===d?"next":"";h+='<button class="node '+st+'" data-ls="'+i+'"'+(i>d?" disabled":"")+'><span class="e">'+(i<d?"✅":i>d?"🔒":l.e)+'</span><span>'+l.t+'<small>'+(l.x.length+1)+' steps</small></span></button>'});
+ $("#app").innerHTML=h+'</div>'}
+function start(i){var l=C[S.tab].ls[i];S.hearts=5;L={i:i,l:l,n:-1,ok:true,gain:0,ch:false};ex()}
+function teach(){S.view="ex";var l=L.l;L.ch=true;L.res=true;$("#app").innerHTML='<div class="top"><button class="ib" id="quit" aria-label="Leave lesson" title="Leave">✕</button><div class="prog"><i style="width:0"></i></div><span class="stat">❤️ '+S.hearts+'</span></div><div class="q">Learn: '+esc(l.t)+'</div><p class="tl">'+esc(l.h)+'</p><pre>'+esc(l.s)+'</pre><p class="tl"><b>Result:</b> '+esc(l.r)+'</p><div class="fb ok"><div><b>Ready to try it yourself?</b><button class="ib go" id="chk" aria-label="Start exercises" title="Start">➜</button></div></div>'}
+function ex(){if(L.n<0)return teach();S.view="ex";var x=L.l.x[L.n],h='<div class="top"><button class="ib" id="quit" aria-label="Leave lesson" title="Leave">✕</button><div class="prog"><i style="width:'+((L.n+1)/(L.l.x.length+1)*100)+'%"></i></div><span class="stat">❤️ '+S.hearts+'</span><button class="ib" id="info" aria-label="Show the lesson again" aria-expanded="false" title="Lesson recap">ⓘ</button></div>';
+ h+='<p class="hint" id="hint" hidden>'+esc(L.l.h)+'</p><div class="q">'+esc(x.q)+'</div>';
+ if(x.k==="mc"){L.sel=-1;h+=(x.c?'<pre>'+esc(x.c)+'</pre>':'')+'<div class="opts">'+x.o.map(function(o,i){return '<button class="opt" data-o="'+i+'">'+esc(o)+'</button>'}).join("")+'</div>'}
+ if(x.k==="fill"){L.f=x.a.map(function(){return null});L.bk=shuffle(x.b);h+='<pre id="code"></pre><div class="bank" id="bank"></div>'}
+ if(x.k==="order"){L.pick=[];L.bk=shuffle(x.l.map(function(s,i){return{s:s,i:i}}));h+='<div class="ans lines" id="ans"></div><div class="bank" id="bank" style="flex-direction:column;align-items:stretch"></div>'}
+ h+='<div class="fb" id="fb"><div><b id="fm"></b><button class="ib go" id="chk" aria-label="Check answer" title="Check" disabled>✓</button></div></div>';
+ $("#app").innerHTML=h;L.ch=false;if(x.k==="fill")drawFill();if(x.k==="order")drawOrder()}
+function drawFill(){var x=L.l.x[L.n],p=x.c.split("___"),h=esc(p[0]),k=0;
+ p.slice(1).forEach(function(s,j){h+='<span class="blank" data-b="'+j+'">'+(L.f[j]!==null?esc(L.f[j]):"&nbsp;&nbsp;&nbsp;")+'</span>'+esc(s)});
+ $("#code").innerHTML=h;$("#bank").innerHTML=L.bk.map(function(w,i){return '<button class="chip'+(L.f.indexOf(w)>-1?' used':'')+'" data-w="'+i+'">'+esc(w)+'</button>'}).join("");
+ $("#chk").disabled=L.f.indexOf(null)>-1}
+function drawOrder(){var x=L.l.x[L.n];
+ $("#ans").innerHTML=L.pick.map(function(o,j){return '<button class="chip" data-p="'+j+'">'+esc(o.s)+'</button>'}).join("")||'<span style="color:var(--mute);font-size:14px">Tap lines below to build the code</span>';
+ $("#bank").innerHTML=L.bk.map(function(o){var u=L.pick.indexOf(o)>-1;return '<button class="chip'+(u?' used':'')+'" data-l="'+L.bk.indexOf(o)+'"'+(u?" disabled":"")+'>'+esc(o.s)+'</button>'}).join("");
+ $("#chk").disabled=L.pick.length<x.l.length}
+function check(){var x=L.l.x[L.n],ok;
+ if(x.k==="mc")ok=L.sel===x.a;
+ if(x.k==="fill")ok=L.f.join("|")===x.a.join("|");
+ if(x.k==="order")ok=L.pick.every(function(o,j){return o.i===j});
+ var fb=$("#fb");fb.className="fb "+(ok?"ok":"bad");L.ch=true;
+ if(ok){if(L.first!==false)S.xp+=10,L.gain+=10;$("#fm").textContent="🦊 Correct!"}
+ else{S.hearts--;L.ok=false;L.first=false;$("#fm").textContent=S.hearts>0?"🦊 Not quite. Try again.":"🦊 Out of hearts."}
+ $("#chk").innerHTML=ok||S.hearts<=0?"➜":"↺";$("#chk").setAttribute("aria-label",ok?"Continue":S.hearts<=0?"Leave lesson":"Try again");L.res=ok;
+ document.querySelectorAll(".opt,.chip,.blank").forEach(function(b){b.disabled=true})}
+function next(){if(L.res){L.first=undefined;L.n++;if(L.n>=L.l.x.length)return fin();ex()}else if(S.hearts<=0){S.hearts=5;home()}else{var k=L.n;ex()}}
+function fin(){var d=S.done[S.tab];if(L.i===d)S.done[S.tab]++;S.streak=Math.max(S.streak,1)+(L.counted?0:0);if(!S.did){S.did=1}else S.streak++;
+ $("#app").innerHTML=bar()+'</div><div class="done-s"><div class="big">🎉</div><h2>'+L.l.t+' complete</h2><p>+'+L.gain+' XP'+(S.streak?' · 🔥 '+S.streak+' day streak':'')+'</p><button class="ib go" id="home" aria-label="Back to lessons" title="Lessons">➜</button></div>'}
+document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;var D=b.dataset;
+ if(b.id==="info"){var h=$("#hint"),o=h.hidden;h.hidden=!o;b.setAttribute("aria-expanded",o)}
+ else if(D.tab){S.tab=D.tab;home()}
+ else if(D.ls!==undefined)start(+D.ls);
+ else if(b.id==="quit"||b.id==="home"){S.hearts=5;home()}
+ else if(b.id==="chk"){L.ch?next():check()}
+ else if(D.o!==undefined&&!L.ch){L.sel=+D.o;document.querySelectorAll(".opt").forEach(function(o){o.classList.toggle("sel",o===b)});$("#chk").disabled=false}
+ else if(D.w!==undefined&&!L.ch){var w=L.bk[+D.w];if(L.f.indexOf(w)>-1)return;L.f[L.f.indexOf(null)]=w;drawFill()}
+ else if(D.b!==undefined&&!L.ch){L.f[+D.b]=null;drawFill()}
+ else if(D.l!==undefined&&!L.ch){L.pick.push(L.bk[+D.l]);drawOrder()}
+ else if(D.p!==undefined&&!L.ch){L.pick.splice(+D.p,1);drawOrder()}});
+document.addEventListener("click",function(e){var s=e.target.closest(".blank");if(s&&L&&!L.ch){L.f[+s.dataset.b]=null;drawFill()}});
+home();
+</script>
+</body>
+</html>

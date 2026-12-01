@@ -29,10 +29,19 @@ h1{margin:0;font-size:clamp(2.4rem,7vw,4.2rem);letter-spacing:-.02em;line-height
 .card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 14px 40px -12px var(--accent);outline:none}
 .thumb{aspect-ratio:16/9;background:#0b0c22 center/cover no-repeat;border-bottom:1px solid var(--line)}
 .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
-.card h2{margin:0;font-size:1.5rem}
+.card h3{margin:0;font-size:1.5rem}
 .card p{margin:0;color:var(--muted)}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
 .tag{font-size:.78rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--fg);background:#ffffff0c}
 .play{margin-top:auto;align-self:flex-start;padding:10px 22px;border-radius:12px;background:var(--accent);color:#06101e;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:48px}
 @media (max-width:480px){.wrap{padding:36px 16px 28px}.logo img{width:42px;height:42px}}
+.tabs{display:flex;justify-content:center;gap:8px;margin:0 0 28px}
+.tabs button{padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:#ffffff10;color:var(--fg);font:600 .95rem system-ui,sans-serif;cursor:pointer}
+.tabs button:hover{background:#ffffff1c}
+.tabs button.on{background:linear-gradient(90deg,#9ad8ff,#c7a6ff);color:#0b0b25;border-color:transparent}
+.group{margin-bottom:40px}
+.group[hidden]{display:none}
+.gh{margin:0 0 16px;font-size:1.4rem;letter-spacing:.01em;color:#e6e2ff}
+.thumb{position:relative}
+.cat{position:absolute;top:10px;left:10px;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;background:#070818cc;color:#fff;border:1px solid var(--line)}
