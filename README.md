@@ -25,6 +25,11 @@ Super City and ImmaniCraft live in their own repositories: ImmaniVerse pulls in 
 version every time it is published (every push to `main`, plus once a day). The other games are
 single HTML files kept in `games/` here. The 3D ones share one copy of three.js in `vendor/`.
 
+## Offline play
+The first visit saves every game on the device (`sw.js`, filled in by the build), so after that
+ImmaniVerse works with no internet. On a phone, choose "Add to Home Screen" to open it like an app.
+Each new build is downloaded in the background the next time the device is online.
+
 ## Files
 - `index.html` – home page with a card for each game and a "Continue" button for the last one played
 - `play.html` – runs a game inside the site, with a bar to go back, go full screen or open the game alone
@@ -32,7 +37,8 @@ single HTML files kept in `games/` here. The 3D ones share one copy of three.js 
 - `games/<id>/index.html` – the games that live in this repository
 - `vendor/three-r128.min.js` – three.js r128 (MIT licence), used by the 3D games
 - `img/` – logo and game screenshots
-- `scripts/build.mjs` – puts the hub and both games together in `dist/`
+- `sw.js`, `offline.js`, `manifest.webmanifest` – offline play and the home-screen app
+- `scripts/build.mjs` – puts the hub and every game together in `dist/` and lists them for offline play
 - `.github/workflows/pages.yml` – builds and publishes the site to GitHub Pages
 
 ## Build it locally

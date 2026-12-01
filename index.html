@@ -7,6 +7,11 @@
   <meta name="description" content="ImmaniVerse: play all of Immani's games and learning apps in one place.">
   <meta name="theme-color" content="#070818">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ImmaniVerse">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,7 +31,7 @@
       <button type="button" data-f="Educational">Educational</button>
     </nav>
     <div id="games"></div>
-    <footer>Your progress in each game is saved on this device.</footer>
+    <footer>Your progress in each game is saved on this device.<br><span id="offline"></span></footer>
   </main>
   <script src="games.js"></script>
   <script>
@@ -76,5 +81,6 @@
       c.style.display = 'block';
     }
   </script>
+  <script src="offline.js"></script>
 </body>
 </html>

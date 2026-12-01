@@ -6,8 +6,9 @@
 // Game checkouts are found via SUPER_CITY_DIR and IMMANICRAFT_DIR
 // (default: ../super-city and ../ImmaniCraft next to this repository).
 // Super City must already be built (its dist/ folder must exist).
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, 'dist');
@@ -22,7 +23,7 @@ need(resolve(craft, 'index.html'), 'Clone ImmaniCraft, or set IMMANICRAFT_DIR.')
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ['index.html', 'play.html', 'style.css', 'games.js', 'img', 'games', 'vendor']) {
+for (const f of ['index.html', 'play.html', 'style.css', 'games.js', 'img', 'games', 'vendor', 'offline.js', 'manifest.webmanifest']) {
   cpSync(resolve(root, f), resolve(out, f), { recursive: true });
 }
 cpSync(resolve(superCity, 'dist'), resolve(out, 'games/super-city'), { recursive: true });
@@ -30,4 +31,21 @@ cpSync(resolve(superCity, 'dist'), resolve(out, 'games/super-city'), { recursive
 for (const f of ['index.html', 'style.css', 'script.js', 'assets']) {
   if (existsSync(resolve(craft, f))) cpSync(resolve(craft, f), resolve(out, 'games/immanicraft', f), { recursive: true });
 }
-console.log('ImmaniVerse built into dist/');
+// Super City's own offline worker would compete with ImmaniVerse's, which already covers it.
+rmSync(resolve(out, 'games/super-city/sw.js'), { force: true });
+
+// Offline worker: list every file in dist/ and stamp a version from their contents.
+const files = [];
+const hash = createHash('sha256');
+(function walk(dir) {
+  for (const name of readdirSync(dir).sort()) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p);
+    else { const rel = relative(out, p).split('\\').join('/'); files.push(rel); hash.update(rel).update(readFileSync(p)); }
+  }
+})(out);
+const sw = readFileSync(resolve(root, 'sw.js'), 'utf8')
+  .replace('__VERSION__', hash.digest('hex').slice(0, 12))
+  .replace('__FILES__', JSON.stringify(['./', ...files]));
+writeFileSync(resolve(out, 'sw.js'), sw);
+console.log(`ImmaniVerse built into dist/ (${files.length} files saved for offline play)`);
