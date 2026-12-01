@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sun & Moon Math</title>
+<style>
+:root{--bg:#fff8ec;--card:#fff;--ink:#2b2540;--muted:#7a7391;--line:#e6dcc8;--accent:#6c4cf1;--cell:#fff3d6;--given:#f1e4c3;--good:#1f9d63;--bad:#e5484d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17142a;--card:#221e3b;--ink:#f1eefc;--muted:#a79fc8;--line:#3a3460;--accent:#9d86ff;--cell:#2c2750;--given:#3b3566;--good:#43d18f;--bad:#ff7a7f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17142a;--card:#221e3b;--ink:#f1eefc;--muted:#a79fc8;--line:#3a3460;--accent:#9d86ff;--cell:#2c2750;--given:#3b3566;--good:#43d18f;--bad:#ff7a7f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:440px;margin:0 auto;padding:12px 14px 24px}
+.top{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;margin:0;flex:1}
+.ib{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ib:active{transform:scale(.92)}
+.ib.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.bar{display:flex;align-items:center;gap:6px;margin:10px 0}
+.bar .sp{flex:1}
+.stat{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pop{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;margin-bottom:10px}
+.pop.show{display:block}
+.pop ul{margin:6px 0 0;padding-left:18px}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.c{position:relative;aspect-ratio:1;border-radius:9px;background:var(--cell);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,7vw,30px);cursor:pointer;border:2px solid transparent;user-select:none}
+.c.g{background:var(--given);cursor:default}
+.c.s{border-color:var(--accent)}
+.c.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.k{position:absolute;width:15px;height:15px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2;color:var(--ink);pointer-events:none}
+.k.r{right:-11px;top:50%;margin-top:-7px}
+.k.d{bottom:-11px;left:50%;margin-left:-7px}
+#panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:88px;text-align:center}
+.q{font-size:26px;font-weight:700;margin:2px 0 10px}
+.ch{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ch button{padding:9px 6px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);font-size:18px;font-weight:600;cursor:pointer}
+.ch button:active{transform:scale(.96)}
+.sym{display:flex;justify-content:center;gap:14px;margin-top:8px}
+.sym .ib{width:52px;height:52px;font-size:28px}
+.msg{font-size:14px;color:var(--muted)}
+.ok{color:var(--good);font-weight:700}
+.win{font-size:18px;font-weight:700;color:var(--good)}
+.hint{font-size:13px;color:var(--muted)}
+a.ib{text-decoration:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>☀️ Sun & Moon Math 🌙</h1>
+    <a class="ib" id="isl" href="../hex-space-island/index.html" target="_blank" rel="noopener" aria-label="Go to Hex Space Island" title="Hex Space Island">🏝️</a>
+    <button class="ib" id="infoBtn" aria-label="How to play" title="How to play">ⓘ</button>
+    <button class="ib" id="newBtn" aria-label="New puzzle" title="New puzzle">↻</button>
+  </div>
+  <div class="bar">
+    <span class="stat">Grade</span>
+    <span id="grades"></span>
+    <span class="sp"></span>
+    <span class="stat" id="stats"></span>
+  </div>
+  <div class="pop" id="pop">
+    <b>How to play</b>
+    <ul>
+      <li>Fill the grid with ☀️ and 🌙.</li>
+      <li>Each row and column has 3 of each.</li>
+      <li>No more than 2 of the same in a row, side by side or stacked.</li>
+      <li>= between squares: same symbol. × between squares: different symbols.</li>
+      <li>Tap a square to cycle: empty → ☀️ → 🌙 → empty. Squares that break a rule turn red.</li>
+      <li>Stuck? Solve the math question at the bottom to earn a 💡 hint, then tap 💡 to fill in a square.</li>
+      <li>Solved it? Tap 🏝️ to send oxygen and gems to the monsters on Hex Space Island.</li>
+    </ul>
+  </div>
+  <div id="grid"></div>
+  <div id="panel"></div>
+</div>
+<script>
+const N=6;
+let grade=4,sol,given,edges,cur,sel=-1,step='',prob=null,mistakes=0,solved=0,t0=0,timer=null,done=false;
+const SYM=['☀️','🌙'];
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[rnd(0,a.length-1)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---------- puzzle logic ---------- */
+function solver(g,eMap,limit,randomize){
+  let cnt=0,first=null;
+  function ok(i,v){
+    const r=(i/N)|0,c=i%N;
+    let rc=0,cc=0;
+    for(let k=0;k<N;k++){if(k!==c&&g[r*N+k]===v)rc++;if(k!==r&&g[k*N+c]===v)cc++;}
+    if(rc>=3||cc>=3)return false;
+    for(let s=c-2;s<=c;s++){if(s<0||s+2>=N)continue;let all=true;for(let k=s;k<=s+2;k++){const x=k===c?v:g[r*N+k];if(x!==v){all=false;break;}}if(all)return false;}
+    for(let s=r-2;s<=r;s++){if(s<0||s+2>=N)continue;let all=true;for(let k=s;k<=s+2;k++){const x=k===r?v:g[k*N+c];if(x!==v){all=false;break;}}if(all)return false;}
+    for(const [j,t] of eMap[i]||[]){const o=g[j];if(o===-1)continue;if(t===0&&o!==v)return false;if(t===1&&o===v)return false;}
+    return true;
+  }
+  function rec(i){
+    while(i<N*N&&g[i]!==-1)i++;
+    if(i===N*N){cnt++;if(!first)first=g.slice();return cnt>=limit;}
+    const order=randomize?shuffle([0,1]):[0,1];
+    for(const v of order){if(ok(i,v)){g[i]=v;const stop=rec(i+1);g[i]=-1;if(stop)return true;}}
+    return false;
+  }
+  rec(0);
+  return {cnt,first};
+}
+function buildMap(es){const m={};for(const e of es){(m[e.a]=m[e.a]||[]).push([e.b,e.t]);(m[e.b]=m[e.b]||[]).push([e.a,e.t]);}return m;}
+function countWith(solution,gv,es){
+  const g=Array(N*N).fill(-1);gv.forEach(i=>g[i]=solution[i]);
+  return solver(g,buildMap(es),2,false).cnt;
+}
+function makePuzzle(){
+  const s=solver(Array(N*N).fill(-1),{},1,true).first;
+  const pool=[];
+  for(let i=0;i<N*N;i++)pool.push({k:'g',i});
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const i=r*N+c;
+    if(c<N-1)pool.push({k:'e',a:i,b:i+1,t:s[i]===s[i+1]?0:1});
+    if(r<N-1)pool.push({k:'e',a:i,b:i+N,t:s[i]===s[i+N]?0:1});
+  }
+  shuffle(pool);
+  let hints=[];
+  const split=h=>({gv:h.filter(x=>x.k==='g').map(x=>x.i),es:h.filter(x=>x.k==='e')});
+  const uniq=h=>{const p=split(h);return countWith(s,p.gv,p.es)===1;};
+  while(!uniq(hints)&&pool.length)hints.push(pool.pop());
+  for(const h of hints.slice()){
+    const t=hints.filter(x=>x!==h);
+    if(uniq(t))hints=t;
+  }
+  const p=split(hints);
+  return {sol:s,given:p.gv,edges:p.es};
+}
+
+/* ---------- math problems ---------- */
+const fmt=x=>Number(x.toFixed(2)).toString().replace('-','−');
+function problem(g){
+  let q,a,dec=false;
+  const t=rnd(0,5);
+  if(g===3){
+    if(t<=1){const x=rnd(2,10),y=rnd(2,10);q=`${x} × ${y}`;a=x*y;}
+    else if(t===2){const x=rnd(2,10),y=rnd(2,10);q=`${x*y} ÷ ${x}`;a=y;}
+    else if(t===3){const x=rnd(20,79),y=rnd(10,20);q=`${x} + ${y}`;a=x+y;}
+    else if(t===4){const x=rnd(40,99),y=rnd(11,39);q=`${x} − ${y}`;a=x-y;}
+    else{const x=rnd(2,9),y=rnd(2,9),z=rnd(1,9);q=`${x} × ${y} + ${z}`;a=x*y+z;}
+  }else if(g===4){
+    if(t<=1){const x=rnd(12,60),y=rnd(3,9);q=`${x} × ${y}`;a=x*y;}
+    else if(t===2){const x=rnd(3,12),y=rnd(6,15);q=`${x*y} ÷ ${x}`;a=y;}
+    else if(t===3){const x=rnd(120,640),y=rnd(110,350);q=`${x} + ${y}`;a=x+y;}
+    else if(t===4){const x=rnd(400,950),y=rnd(110,390);q=`${x} − ${y}`;a=x-y;}
+    else{const x=rnd(2,9),y=rnd(2,9),z=rnd(2,9);q=`${x} + ${y} × ${z}`;a=x+y*z;}
+  }else if(g===5){
+    if(t===0){const x=rnd(11,30),y=rnd(11,25);q=`${x} × ${y}`;a=x*y;}
+    else if(t===1){const x=rnd(12,98)/10,y=rnd(12,98)/10;q=`${fmt(x)} + ${fmt(y)}`;a=Math.round((x+y)*10)/10;dec=true;}
+    else if(t===2){const d=pick([2,3,4,5]),n=rnd(1,d-1),m=rnd(2,9)*d;q=`${n}/${d} of ${m}`;a=n*m/d;}
+    else if(t===3){const x=rnd(2,9),y=rnd(2,9),z=rnd(2,9);q=`(${x} + ${y}) × ${z}`;a=(x+y)*z;}
+    else if(t===4){const x=rnd(100,999),y=rnd(2,9);q=`${x*y} ÷ ${y}`;a=x;}
+    else{const x=rnd(2,9)*10+rnd(1,9),y=rnd(2,9);q=`${x} × ${y}`;a=x*y;}
+  }else{
+    if(t===0){const x=rnd(3,15),y=rnd(x+2,30);q=`−${x} + ${y}`;a=y-x;}
+    else if(t===1){const p=pick([10,20,25,50,75]),m=pick([20,40,60,80,120,200]);q=`${p}% of ${m}`;a=p*m/100;}
+    else if(t===2){const x=rnd(2,5),y=rnd(2,4);q=`${x}² + ${y}³`;a=x*x+y*y*y;}
+    else if(t===3){const x=rnd(2,9),y=rnd(2,9),z=rnd(2,9),w=rnd(1,9);q=`(${x} + ${y}) × ${z} − ${w}`;a=(x+y)*z-w;}
+    else if(t===4){const x=rnd(3,9),y=rnd(3,9);q=`−${x} × ${y}`;a=-x*y;}
+    else{const x=rnd(2,9),y=rnd(2,9);q=`${x} − ${x+y+rnd(1,6)}`;const m=q.split(' − ');a=Number(m[0])-Number(m[1]);}
+  }
+  const ds=new Set([a]);
+  const offs=dec?[0.1,-0.1,1,-1,0.2,-0.2,10,-10]:[1,-1,2,-2,10,-10,5,-5,3,-3];
+  const ch=[a];
+  for(const o of shuffle(offs.slice())){if(ch.length>=4)break;const v=Math.round((a+o)*100)/100;if(!ds.has(v)){ds.add(v);ch.push(v);}}
+  while(ch.length<4){const v=a+ch.length*7;ch.push(v);}
+  return {q,a,choices:shuffle(ch)};
+}
+
+/* ---------- UI ---------- */
+const $=id=>document.getElementById(id);
+function time(){const s=Math.floor((Date.now()-t0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function stats(){$('stats').textContent=`⭐ ${solved}  ✗ ${mistakes}  ⏱ ${time()}`;}
+function drawGrades(){
+  $('grades').innerHTML=[3,4,5,6].map(g=>`<button class="ib ${g===grade?'on':''}" data-g="${g}" aria-label="Grade ${g}" title="Grade ${g}" style="width:30px;height:30px;font-size:14px;margin-right:4px">${g}</button>`).join('');
+  $('grades').querySelectorAll('button').forEach(b=>b.onclick=()=>{grade=+b.dataset.g;drawGrades();newGame();});
+}
+function drawGrid(){
+  const el=$('grid');el.innerHTML='';
+  const eMap={};edges.forEach(e=>eMap[e.a+'-'+e.b]=e.t);
+  for(let i=0;i<N*N;i++){
+    const d=document.createElement('div');
+    const isG=given.includes(i);
+    d.className='c'+(isG?' g':'')+(i===sel?' s':'');
+    d.id='c'+i;
+    d.textContent=cur[i]>=0?SYM[cur[i]]:'';
+    const r=(i/N)|0,c=i%N;
+    const er=eMap[i+'-'+(i+1)],ed=eMap[i+'-'+(i+N)];
+    if(c<N-1&&er!==undefined){const k=document.createElement('span');k.className='k r';k.textContent=er===0?'=':'×';d.appendChild(k);}
+    if(r<N-1&&ed!==undefined){const k=document.createElement('span');k.className='k d';k.textContent=ed===0?'=':'×';d.appendChild(k);}
+    if(!isG)d.onclick=()=>select(i);
+    el.appendChild(d);
+  }
+}
+function select(i){
+  if(done||cur[i]>=0)return;
+  sel=i;step='q';prob=problem(grade);drawGrid();drawPanel();
+}
+function drawPanel(){
+  const p=$('panel');
+  if(done){p.innerHTML=`<div class="win">🎉 Solved in ${time()} with ${mistakes} mistake${mistakes===1?'':'s'}!</div><div class="hint" style="margin-top:6px">Tap ↻ for a new puzzle.</div>`;return;}
+  if(sel<0){p.innerHTML='<div class="msg">Tap an empty square to start.</div>';return;}
+  if(step==='q'){
+    p.innerHTML=`<div class="q">${prob.q} = ?</div><div class="ch">${prob.choices.map(c=>`<button data-v="${c}">${fmt(c)}</button>`).join('')}</div>`;
+    p.querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+b.dataset.v));
+  }else{
+    p.innerHTML=`<div class="ok">Correct! 🎯</div><div class="msg">Which symbol goes in this square?</div><div class="sym"><button class="ib" data-s="0" aria-label="Sun">☀️</button><button class="ib" data-s="1" aria-label="Moon">🌙</button></div>`;
+    p.querySelectorAll('button').forEach(b=>b.onclick=()=>place(+b.dataset.s));
+  }
+}
+function answer(v){
+  if(v===prob.a){step='s';drawPanel();}
+  else{mistakes++;shakeCell();prob=problem(grade);drawPanel();stats();}
+}
+function shakeCell(){const c=$('c'+sel);if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}}
+function place(s){
+  if(s===sol[sel]){
+    cur[sel]=s;solved++;sel=-1;step='';
+    drawGrid();
+    if(cur.every(x=>x>=0)){done=true;clearInterval(timer);}
+    drawPanel();
+  }else{mistakes++;shakeCell();}
+  stats();
+}
+function newGame(){
+  clearInterval(timer);
+  const p=makePuzzle();
+  sol=p.sol;given=p.given;edges=p.edges;
+  cur=Array(N*N).fill(-1);given.forEach(i=>cur[i]=sol[i]);
+  sel=-1;step='';mistakes=0;solved=0;done=false;t0=Date.now();
+  timer=setInterval(stats,1000);
+  drawGrid();drawPanel();stats();
+}
+let hints=0,wrong=0;
+function conflicts(){
+  const bad=new Set();
+  const lines=[];
+  for(let a=0;a<N;a++){const r=[],c=[];for(let b=0;b<N;b++){r.push(a*N+b);c.push(b*N+a);}lines.push(r,c);}
+  for(const L of lines){
+    for(let s=0;s<=N-3;s++){const v=cur[L[s]];if(v>=0&&cur[L[s+1]]===v&&cur[L[s+2]]===v)[L[s],L[s+1],L[s+2]].forEach(x=>bad.add(x));}
+    for(const v of [0,1]){const m=L.filter(x=>cur[x]===v);if(m.length>3)m.forEach(x=>bad.add(x));}
+  }
+  for(const e of edges){const x=cur[e.a],y=cur[e.b];if(x<0||y<0)continue;if((e.t===0&&x!==y)||(e.t===1&&x===y)){bad.add(e.a);bad.add(e.b);}}
+  return bad;
+}
+function mark(){const b=conflicts();for(let i=0;i<N*N;i++){const e=$('c'+i);if(e)e.style.background=b.has(i)?'color-mix(in srgb,var(--bad) 50%,var(--cell))':'';}return b;}
+function render(){drawGrid();mark();}
+function checkWin(){if(cur.every(x=>x>=0)&&mark().size===0){done=true;clearInterval(timer);drawPanel();}}
+function select(i){if(done||given.includes(i))return;cur[i]=cur[i]===1?-1:cur[i]+1;render();checkWin();stats();}
+function stats(){$('stats').textContent=`💡 ${hints}  🧮 ${solved}✓ ${wrong}✗  ⏱ ${time()}`;}
+function drawPanel(){
+  const p=$('panel');
+  if(done){p.innerHTML=`<div class="win">🎉 Solved in ${time()}!</div><div style="margin-top:10px"><a class="ib" style="width:48px;height:48px;font-size:24px" href="../hex-space-island/index.html#win-${Date.now()}" target="_blank" rel="noopener" aria-label="Send oxygen to the monsters" title="Send oxygen to the monsters">🏝️</a><div class="hint">Tap to send +40% 🫧 and +5 💎 to your monsters</div></div><div class="hint" style="margin-top:6px">Tap ↻ for a new puzzle.</div>`;return;}
+  p.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between"><span class="msg">Solve it to earn a hint</span><button class="ib" id="hb" aria-label="Use a hint" title="Use a hint">💡</button></div><div class="q">${prob.q} = ?</div><div class="ch">${prob.choices.map(c=>`<button data-v="${c}">${fmt(c)}</button>`).join('')}</div>`;
+  p.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>answer(+b.dataset.v));
+  $('hb').onclick=useHint;
+}
+function answer(v){if(v===prob.a){hints++;solved++;}else wrong++;prob=problem(grade);drawPanel();stats();}
+function useHint(){
+  if(hints<=0||done)return;
+  let c=[];for(let i=0;i<N*N;i++)if(!given.includes(i)&&cur[i]>=0&&cur[i]!==sol[i])c.push(i);
+  if(!c.length)for(let i=0;i<N*N;i++)if(cur[i]<0)c.push(i);
+  if(!c.length)return;
+  const i=pick(c);cur[i]=sol[i];hints--;render();checkWin();if(!done)drawPanel();stats();
+}
+function newGame(){
+  clearInterval(timer);
+  const p=makePuzzle();
+  sol=p.sol;given=p.given;edges=p.edges;
+  cur=Array(N*N).fill(-1);given.forEach(i=>cur[i]=sol[i]);
+  hints=0;wrong=0;solved=0;done=false;t0=Date.now();prob=problem(grade);
+  timer=setInterval(stats,1000);
+  render();drawPanel();stats();
+}
+$('infoBtn').onclick=()=>$('pop').classList.toggle('show');
+$('newBtn').onclick=newGame;
+drawGrades();newGame();
+</script>
+</body>
+</html>

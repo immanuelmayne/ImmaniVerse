@@ -2,6 +2,7 @@
 //   dist/                        the hub (index.html, play.html, ...)
 //   dist/games/super-city/       Super City (its own `npm run build` output)
 //   dist/games/immanicraft/      ImmaniCraft (plain static files)
+//   dist/games/<id>/             every other game, kept in this repo's games/ folder
 // Game checkouts are found via SUPER_CITY_DIR and IMMANICRAFT_DIR
 // (default: ../super-city and ../ImmaniCraft next to this repository).
 // Super City must already be built (its dist/ folder must exist).
@@ -21,7 +22,7 @@ need(resolve(craft, 'index.html'), 'Clone ImmaniCraft, or set IMMANICRAFT_DIR.')
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ['index.html', 'play.html', 'style.css', 'games.js', 'img']) {
+for (const f of ['index.html', 'play.html', 'style.css', 'games.js', 'img', 'games', 'vendor']) {
   cpSync(resolve(root, f), resolve(out, f), { recursive: true });
 }
 cpSync(resolve(superCity, 'dist'), resolve(out, 'games/super-city'), { recursive: true });
