@@ -57,6 +57,11 @@ npm run build      # site in dist/
 npm run preview    # build, then serve at http://localhost:8080
 ```
 
+## Android and iPhone apps
+The same `dist/` build is the app. `npm run android` / `npm run ios` open it in Android Studio / Xcode (Xcode needs a Mac).
+GitHub Actions builds both on every push: an installable APK and an iOS simulator build right away, and signed
+store builds (Play Internal testing, TestFlight) once the keys in **STORE-SETUP.md** are added as secrets.
+
 ## Turning on the website (one time)
 In this repository's **Settings → Pages**, set **Source** to **GitHub Actions**, then re-run the
 "Publish ImmaniVerse" workflow from the **Actions** tab. GitHub Pages on a private repository

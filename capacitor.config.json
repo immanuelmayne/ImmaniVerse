@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.immanuelmayne.immaniverse",
+  "appName": "ImmaniVerse",
+  "webDir": "dist",
+  "backgroundColor": "#070818",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -3,3 +3,19 @@ dist/
 .games/
 .DS_Store
 Thumbs.db
+
+# Android/iOS build output and signing secrets (never commit keystores or API keys)
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+play-service-account*.json
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+.env
+.env.*
