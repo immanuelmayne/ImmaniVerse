@@ -14,6 +14,7 @@ One website to play all of Immani's games and learning apps. Each one is listed 
 | **Cube Dash** – one-button rhythm jumper, five levels | Game | `games/cube-dash/` |
 | **Traffic Dodge 3D** – weave through highway traffic | Game | `games/traffic-dodge-3d/` |
 | **Paper Grab** – claim land and cut off rival bots | Game | `games/paper-grab/` |
+| **City Builder** – roads, zones and power, grow a hamlet into a metropolis | Game | `games/city-builder/` |
 | **Hex Space Island** – math missions keep your monsters' island in oxygen | Educational | `games/hex-space-island/` |
 | **Sun & Moon Math** – sun and moon logic puzzle with math hints | Educational | `games/sun-moon-math/` |
 | **CodeCritters** – short JavaScript, HTML and CSS lessons | Educational | `games/codecritters/` |
