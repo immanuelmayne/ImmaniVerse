@@ -20,6 +20,8 @@ window.IMMANIVERSE_GAMES = [
     tagline: 'Speed down the highway and weave through traffic. How far can you drive?', tags: ['3D', 'Driving'] },
   { id: 'paper-grab', category: 'Game', title: 'Paper Grab', src: 'games/paper-grab/index.html', image: 'img/paper-grab.jpg', accent: '#3b82f6',
     tagline: 'Draw loops to claim land, cut off rival bots and buy skins and powers.', tags: ['Arcade', 'Vs bots'] },
+  { id: 'city-builder', category: 'Game', title: 'City Builder', src: 'games/city-builder/index.html', image: 'img/city-builder.jpg', accent: '#ffd23f',
+    tagline: 'Lay roads, zone homes, shops and factories, keep the power on and grow a hamlet into a metropolis.', tags: ['Simulation', 'Strategy'] },
   { id: 'hex-space-island', category: 'Educational', title: 'Hex Space Island', src: 'games/hex-space-island/index.html', image: 'img/hex-space-island.jpg', accent: '#4fd8ff',
     tagline: 'Solve math missions to keep your pet monsters’ space island full of oxygen.', tags: ['3D', 'Math'] },
   { id: 'sun-moon-math', category: 'Educational', title: 'Sun & Moon Math', src: 'games/sun-moon-math/index.html', image: 'img/sun-moon-math.jpg', accent: '#9d86ff',
