@@ -26,15 +26,33 @@ function vehicle(gx, gy, h, dx, dy, L, Wd, H, rgb, glass) {
     [gx - dx * L - ex * Wd, gy - dy * L - ey * Wd], [gx - dx * L + ex * Wd, gy - dy * L + ey * Wd]];
   const flat = z => c.flatMap(q => P(q[0], q[1], z));
   ctx.globalAlpha = .25; poly(flat(-1), '#000'); ctx.globalAlpha = 1;
+  const det = G.cam.z > .6 && !G.far, night = G.light.night;
+  const quad = (a, b, u1, u2, z1, z2) => { // a window / door on the wall from corner a to corner b
+    const l = (u, w) => P(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, w), p = [l(u1, z1), l(u2, z1), l(u2, z2), l(u1, z2)];
+    ctx.moveTo(p[0][0], p[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(p[k][0], p[k][1]); ctx.closePath();
+  };
   for (let k = 0; k < 4; k++) {
     const a = c[k], b = c[(k + 1) % 4], nx = (a[0] + b[0]) / 2 - gx, ny = (a[1] + b[1]) / 2 - gy;
     if (nx + ny <= 1e-3) continue;
-    const m = ny > nx ? .7 : .86;
+    const m = ny > nx ? .7 : .86, fw = nx * dx + ny * dy; // fw > 0: the front, < 0: the back, 0: a long side
     poly([...P(a[0], a[1], 0), ...P(b[0], b[1], 0), ...P(b[0], b[1], H), ...P(a[0], a[1], H)], sh(rgb, m));
-    if (glass && G.cam.z > .4) {
-      const l = (u, w) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, w];
-      const q = [l(.1, H * .5), l(.9, H * .5), l(.9, H * .85), l(.1, H * .85)];
-      poly(q.flatMap(r => P(r[0], r[1], r[2])), G.light.night ? '#ffd877' : sh(glass, m));
+    if (!glass || G.cam.z <= .4) continue;
+    ctx.beginPath();
+    if (Math.abs(fw) > 1e-3 || !det) quad(a, b, .12, .88, H * (fw > 0 ? .4 : .5), H * .86); // windscreen / back window (or one band, far out)
+    else { // a row of windows along the side
+      const n = Math.max(2, Math.round(L * 2 / .085));
+      for (let j = 0; j < n; j++) quad(a, b, (j + .14) / n, (j + .86) / n, H * .5, H * .86);
+    }
+    ctx.fillStyle = night ? '#ffd877' : sh(glass, m); ctx.fill();
+    if (det && Math.abs(fw) < 1e-3) { // a door near the front, and the wheels
+      const toB = (b[0] - a[0]) * dx + (b[1] - a[1]) * dy > 0, du = toB ? .78 : .1, U = u => a[0] + (b[0] - a[0]) * u, V = u => a[1] + (b[1] - a[1]) * u;
+      ctx.beginPath(); quad(a, b, du, du + .12, .6, H * .86);
+      for (const u of [.18, .82]) { const [wx, wy] = P(U(u), V(u), 1.3); ctx.moveTo(wx + 1.7, wy); ctx.arc(wx, wy, 1.7, 0, 6.2832); }
+      ctx.fillStyle = sh([40, 42, 48]); ctx.fill();
+    }
+    if (night && fw > 1e-3) { // headlights
+      ctx.beginPath(); for (const u of [.2, .8]) { const [hx, hy] = P(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, H * .2); ctx.moveTo(hx + 1.1, hy); ctx.arc(hx, hy, 1.1, 0, 6.2832); }
+      ctx.fillStyle = '#fff6d0'; ctx.fill();
     }
   }
   poly(flat(H), sh(rgb, 1.05));
@@ -214,7 +232,7 @@ function rebuild() {
     }
   }
   net.railPairs = routes.length;
-  trains = routes.map((path, k) => ({ path, s: 0, dir: 1, wait: k * .7, c: [[210, 60, 50], [40, 120, 210], [240, 170, 40]][k % 3] }));
+  trains = routes.map((path, k) => ({ path, s: 0, dir: 1, wait: k * .7, train: true, c: [[210, 60, 50], [40, 120, 210], [240, 170, 40]][k % 3] }));
   buses = []; busQueue = [];
   if (stops.length > 1) {
     // chain stops nearest-neighbour, one bus per hop (max 12)
@@ -231,6 +249,15 @@ const ensure = () => { if (net.dirty && G.map.length) rebuild(); };
 let trains = [], buses = [], busQueue = [];
 for (const ev of ['built', 'placed', 'cleared', 'destroyed', 'load', 'newCity', 'begin']) G.on(ev, () => { net.dirty = true; });
 
+// cars wait behind buses (a bus is longer than a car)
+G.on('trafficGhosts', add => {
+  const T = G.traffic; if (!T || !T.busSeg) return;
+  for (const b of buses) { const q = T.busSeg(b); if (q) add(q[0], q[1], q[2], .17, b); }
+});
+// where a train's 3 wagons are (the engine at s, the others behind it), as on screen
+const TRAIN_ROOM = .75; // wagon middles closer than this would touch
+function wagons(t, s) { const out = []; for (let w = 0; w < 3; w++) out.push(posAlong(t.path, s - t.dir * w * .62)); return out; }
+G.transit.wagons = t => wagons(t, t.s);
 function updateTransit(dt) {
   if (!G.playing) return;
   ensure();
@@ -239,36 +266,72 @@ function updateTransit(dt) {
     const [a, b] = busQueue.shift(), ra = adjRoad(a), rb = adjRoad(b);
     if (ra >= 0 && rb >= 0) {
       const p = bfsPath([ra], j => j === rb, isRoad);
-      if (p && p.length > 1) buses.push({ path: p, s: 0, dir: 1, wait: Math.random() * 2, c: buses.length % 2 ? [60, 150, 230] : [245, 180, 40] });
+      if (p && p.length > 1) buses.push({ path: p, s: 0, dir: 1, wait: Math.random() * 2, c: buses.length % 2 ? [60, 150, 230] : [245, 180, 40], from: a, to: b }); // from / to: the bus stops at each end
     }
   }
   const mult = G.speed ? Math.min(2.2, G.SPEEDS[G.speed]) : 0;
   if (!mult) return;
-  const move = (v, sp, ok) => {
+  const move = (v, sp, ok, inWay) => {
     if (v.wait > 0) { v.wait -= dt * mult; return true; }
     const k = Math.floor(v.s), cur = v.path[G.clamp(k, 0, v.path.length - 1)];
     if (!ok(cur)) return false;
-    v.s += v.dir * dt * sp * mult;
+    const step = v.dir * dt * sp * mult;
+    if (inWay && inWay(v, v.s + step)) { // something in front: wait, and if it never clears, turn round
+      v.block = (v.block || 0) + dt * mult;
+      // a train that waited too long backs out the way it came (the last wagon leads now) - unless it is
+      // still squeezed into its station, then the other train has to give way
+      const tail = v.s - v.dir * 1.24;
+      if (v.train && v.block > (v.patience || (v.patience = 3 + Math.random() * 3)) && tail >= 0 && tail <= v.path.length - 1) {
+        v.s = tail; v.dir = -v.dir; v.block = 0; v.patience = 0;
+      }
+      return true;
+    }
+    v.block = 0;
+    v.s += step;
     if (v.s >= v.path.length - 1) { v.s = v.path.length - 1; v.dir = -1; v.wait = 2; }
     else if (v.s <= 0) { v.s = 0; v.dir = 1; v.wait = 2; }
     return true;
   };
   const cong = G.traffic && G.traffic.cong;
-  buses = buses.filter(b => move(b, 1.6 / (1 + Math.max(0, ((cong && cong[b.path[Math.floor(b.s)]]) || 0) - .6)), isRoad));
-  trains = trains.filter(t => move(t, 3, isRailish));
+  // buses don't drive into the car in front of them (cars already wait behind buses)
+  const T = G.traffic, busInWay = (b, ns) => {
+    if (!T || !T.busSeg || !T.carAhead) return false;
+    // look from where the bus is now to past where it would end up, so a fast step can't jump over a slow car
+    const s = G.clamp(b.s, 0, b.path.length - 1), gap = .52 + Math.abs(G.clamp(ns, 0, b.path.length - 1) - s), q = T.busSeg(b);
+    if (!q) return false;
+    if (T.carAhead(q[0], q[1], q[2] - .05, gap, b)) return true;
+    // and not into someone just round the corner on the next piece of road (a person standing in the road, a car)
+    const k = G.clamp(Math.floor(s), 0, b.path.length - 2), nx = b.dir > 0 ? b.path[k + 2] : b.path[k - 1];
+    return nx !== undefined && T.carAhead(q[1], nx, q[2] - 1.05, gap, b);
+  };
+  buses = buses.filter(b => move(b, 1.6 / (1 + Math.max(0, ((cong && cong[b.path[Math.floor(b.s)]]) || 0) - .6)), isRoad, busInWay));
+  // trains don't run into each other where their tracks are shared
+  const all = []; // every wagon: [x, y, train]
+  for (const t of trains) for (const q of wagons(t, t.s)) all.push([q.gx, q.gy, t]);
+  const trainInWay = (t, ns) => { // the engine would get too close to another train's wagon (and closer than now)
+    const a = posAlong(t.path, ns), b = posAlong(t.path, t.s);
+    for (const [x, y, o] of all) {
+      if (o === t) continue;
+      const dn = Math.hypot(a.gx - x, a.gy - y);
+      if (dn < TRAIN_ROOM + Math.abs(ns - t.s) && dn < Math.hypot(b.gx - x, b.gy - y)) return true; // (the other train may move this frame too)
+    }
+    return false;
+  };
+  trains = trains.filter(t => move(t, 3, isRailish, trainInWay));
 }
 G.on('frame', updateTransit);
 
 G.on('sprites', list => {
   const z = G.cam.z, x0 = G.cam.x - G.W / 2 / z - 60, x1 = G.cam.x + G.W / 2 / z + 60;
-  const vis = q => { const wx = (q.gx - q.gy) * HW; return wx > x0 && wx < x1; };
+  const vis = q => { if (G.view3d && G.view3d.active) return true; const wx = (q.gx - q.gy) * HW; return wx > x0 && wx < x1; };
   for (const b of buses) {
+    if (b.rider) continue; // you are sitting inside it: features/walkmore.js draws its inside instead
     const q = posAlong(b.path, b.s), dx = q.dx * b.dir, dy = q.dy * b.dir, gx = q.gx - dy * .16, gy = q.gy + dx * .16;
-    if (vis(q)) list.push({ gx, gy, draw: () => vehicle(gx, gy, q.h, dx, dy, .3, .1, 7, b.c, [150, 200, 240]) });
+    if (vis(q)) list.push({ gx, gy, draw: () => G.drawVehicle(gx, gy, q.h, dx, dy, .3, .1, 7, b.c, [150, 200, 240]) });
   }
   for (const t of trains) for (let w = 0; w < 3; w++) {
     const q = posAlong(t.path, t.s - t.dir * w * .62), dx = q.dx * t.dir, dy = q.dy * t.dir;
-    if (vis(q)) list.push({ gx: q.gx, gy: q.gy, draw: () => vehicle(q.gx, q.gy, q.h, dx, dy, .28, .12, w ? 7 : 8.5, w ? [70, 130, 190] : t.c, [220, 235, 250]) });
+    if (vis(q)) list.push({ gx: q.gx, gy: q.gy, draw: () => G.drawVehicle(q.gx, q.gy, q.h, dx, dy, .28, .12, w ? 7 : 8.5, w ? [70, 130, 190] : t.c, [220, 235, 250]) });
   }
 });
 
@@ -336,4 +399,6 @@ G.on('newCity', () => { G.ext.transit = { v: 1 }; });
 G.on('load', () => { if (!G.ext.transit) G.ext.transit = { v: 1 }; });
 G.transit.rebuild = () => { net.dirty = true; ensure(); };
 G.transit.vehicles = () => ({ buses, trains });
+G.transit.posAlong = posAlong;
+G.transit.adjRoad = adjRoad;
 })();

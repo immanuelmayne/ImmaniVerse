@@ -10,7 +10,9 @@
 // ---------- settings ----------
 const MODES = [['all', '🔊', 'Sound: effects and nature sounds'], ['fx', '🔉', 'Sound: effects only'], ['off', '🔇', 'Sound: off']];
 let mode = 'all';
-try { const m = localStorage.getItem('city-builder-sound'); if (MODES.some(x => x[0] === m)) mode = m; } catch (e) { }
+function readMode() { mode = 'all'; try { const m = localStorage.getItem(G.key('city-builder-sound')); if (MODES.some(x => x[0] === m)) mode = m; } catch (e) { } }
+readMode();
+G.on('account', () => { readMode(); applyMode(); }); // each account has its own sound setting
 function applyMode() {
   G.sound = mode !== 'off';
   const b = G.$('sndBtn'), M = MODES.find(x => x[0] === mode);
@@ -21,7 +23,7 @@ G.on('ready', () => {
   applyMode();
   G.$('sndBtn').onclick = () => {
     mode = MODES[(MODES.findIndex(x => x[0] === mode) + 1) % MODES.length][0];
-    try { localStorage.setItem('city-builder-sound', mode); } catch (e) { }
+    try { localStorage.setItem(G.key('city-builder-sound'), mode); } catch (e) { }
     applyMode();
     G.toast(MODES.find(x => x[0] === mode)[2]);
     if (G.sound) play('tool');
@@ -89,10 +91,35 @@ const SOUNDS = {
   pause: () => { tone(784, .07, { type: 'triangle', vol: .03 }); tone(523, .09, { type: 'triangle', vol: .03, delay: .07 }); },
   fast: () => notes([523, 659, 784], .05, { d: .07, vol: .028 }),
   error: () => tone(330, .16, { to: 220, type: 'triangle', vol: .04 }),
+  honk: () => { tone(415, .16, { type: 'square', vol: .022 }); tone(523, .16, { type: 'square', vol: .016 }); tone(415, .2, { type: 'square', vol: .022, delay: .22 }); tone(523, .2, { type: 'square', vol: .016, delay: .22 }); },
+  bump: () => { noise(.18, { vol: .09, freq: 500, to: 120, kind: 'lowpass' }); tone(160, .22, { to: 60, vol: .06, type: 'triangle' }); tone(900, .35, { to: 1500, vol: .012, type: 'sine', delay: .2 }); },
+  ding: () => { tone(1318, .5, { type: 'sine', vol: .03 }); tone(1046, .6, { type: 'sine', vol: .025, delay: .18 }); },
   bird: () => {
     const n = 2 + (Math.random() * 3 | 0), base = 2600 + Math.random() * 900;
     for (let k = 0; k < n; k++) tone(base, .07, { to: base * (1.25 + Math.random() * .2), vol: .01, delay: k * (.09 + Math.random() * .04) });
   },
+  // things you do inside buildings (features/indoorfun.js)
+  click: () => { noise(.03, { vol: .05, freq: 3000, kind: 'bandpass', q: 4 }); tone(1800, .03, { vol: .015 }); },
+  tvOn: () => { tone(90, .25, { to: 2200, vol: .02, type: 'sawtooth' }); noise(.25, { vol: .02, freq: 5000, kind: 'highpass', delay: .05 }); },
+  fridge: () => { noise(.12, { vol: .03, freq: 400, kind: 'lowpass' }); tone(120, .4, { vol: .015, type: 'triangle' }); },
+  pop: () => tone(500, .08, { to: 1200, vol: .04 }),
+  ding: () => { tone(1568, .4, { type: 'triangle', vol: .04 }); tone(2093, .5, { vol: .02, delay: .02 }); },
+  munch: () => { for (let k = 0; k < 3; k++) noise(.05, { vol: .06, freq: 1500, kind: 'bandpass', q: 2, delay: k * .12 }); },
+  type: () => { for (let k = 0; k < 8; k++) noise(.02, { vol: .05, freq: 2500 + Math.random() * 1500, kind: 'bandpass', q: 3, delay: k * .07 + Math.random() * .03 }); },
+  gulp: () => { tone(300, .1, { to: 180, vol: .04 }); tone(280, .1, { to: 160, vol: .04, delay: .18 }); },
+  clunk: () => { noise(.1, { vol: .08, freq: 600, kind: 'lowpass' }); tone(110, .3, { to: 60, vol: .04, type: 'square' }); },
+  whirr: () => { tone(80, .6, { to: 160, vol: .03, type: 'sawtooth' }); noise(.5, { vol: .03, freq: 900, kind: 'bandpass', q: 1 }); },
+  woof: () => { tone(320, .09, { to: 200, vol: .06, type: 'square' }); tone(300, .1, { to: 180, vol: .06, type: 'square', delay: .18 }); },
+  meow: () => tone(600, .45, { to: 900, vol: .04, type: 'triangle', attack: .08 }),
+  squeak: () => { tone(1800, .07, { to: 2400, vol: .03 }); tone(2000, .07, { to: 2600, vol: .03, delay: .1 }); },
+  splashy: () => { noise(.2, { vol: .04, freq: 2000, to: 700, kind: 'bandpass', q: 1.5 }); tone(900, .06, { to: 1400, vol: .02, delay: .1 }); },
+  chalk: () => { for (let k = 0; k < 4; k++) noise(.07, { vol: .03, freq: 6000, kind: 'highpass', delay: k * .09 }); },
+  beep: () => tone(1000, .12, { type: 'square', vol: .02 }),
+  roar: () => { noise(1.1, { vol: .14, freq: 500, to: 160, kind: 'lowpass' }); tone(140, 1.1, { to: 60, vol: .06, type: 'sawtooth', attack: .1 }); },
+  snore: () => { noise(.6, { vol: .04, freq: 300, kind: 'lowpass' }); noise(.5, { vol: .025, freq: 800, kind: 'lowpass', delay: .9 }); },
+  door: () => { noise(.08, { vol: .07, freq: 500, kind: 'lowpass' }); tone(160, .1, { to: 90, vol: .04 }); },
+  sit: () => noise(.15, { vol: .04, freq: 350, kind: 'lowpass' }),
+  honk: () => { tone(415, .35, { type: 'square', vol: .04 }); tone(523, .35, { type: 'square', vol: .03 }); },
   cricket: () => { const f = 4300 + Math.random() * 400; for (let k = 0; k < 6; k++) tone(f, .025, { type: 'triangle', vol: .005, delay: k * .045 }); },
 };
 const minGap = { road: 85, bridge: 85, R: 85, C: 85, I: 85, tree: 70, dirt: 80, splash: 90, bulldoze: 140, grow: 180, tool: 40, build: 120, buildBig: 300 };
