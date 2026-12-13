@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>City Builder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
   :root { --panel: rgba(18,24,38,.86); --line: rgba(255,255,255,.12); --txt: #eef3ff; --mut: #9fb0cc; --acc: #ffd23f; }
   * { box-sizing: border-box; }
@@ -39,8 +40,9 @@
     padding: 6px; overflow-x: auto; }
   .tool { flex: 0 0 auto; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 2px; border-radius: 10px; }
   .tool .ic { font-size: 22px; line-height: 1.1; }
-  .tool .nm { font-size: 11px; white-space: nowrap; }
-  .tool .ct { font-size: 10px; color: var(--mut); }
+  .tool .nm { font-size: 11px; line-height: 1.15; text-align: center; max-width: 100%; overflow: hidden; overflow-wrap: break-word;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .tool .ct { font-size: 10px; color: var(--mut); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .tool.on .ct { color: #333; }
   #tip { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; background: var(--panel); border: 1px solid var(--line);
     padding: 5px 12px; border-radius: 10px; font-size: 13px; color: var(--mut); white-space: nowrap; pointer-events: none; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
@@ -56,6 +58,8 @@
   @keyframes mpop { 0% { opacity: 0; transform: translateY(-6px); } 10%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(10px); } }
   #toasts { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; z-index: 5; }
   .toast { background: var(--panel); border: 1px solid var(--line); padding: 8px 14px; border-radius: 12px; animation: tin .25s ease-out; max-width: 90vw; text-align: center; }
+  #nameIn.badName { border-color: #ff7a7a !important; box-shadow: 0 0 0 2px rgba(255,122,122,.45) !important; }
+  #nameErr { color: #ff8a8a; font-weight: 700; font-size: 14px; margin: 6px 2px 0; }
   .toast.good { border-color: #7dff9b; } .toast.bad { border-color: #ff7a7a; }
   @keyframes tin { from { opacity: 0; transform: translateY(-8px); } }
 
@@ -98,7 +102,16 @@
     background: #161d2e; padding: calc(14px + env(safe-area-inset-top, 0px)) 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
   #cityDrawer .dhead h2 { margin: 0; font-size: 20px; }
   #cityDrawer .dhead .x { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 16px; background: #26304a; }
-  #cityList { display: grid; gap: 4px; }
+  #cityDrawer .dtabs { display: flex; gap: 6px; min-width: 0; }
+  #cityDrawer .dtabs button { padding: 7px 11px; font-size: 15px; font-weight: 700; border-radius: 20px; white-space: nowrap; }
+  #cityList, #chalList { display: grid; gap: 4px; }
+  #cityList[hidden], #chalList[hidden] { display: none; }
+  #cityList .empty, #chalList .empty { color: var(--mut); text-align: center; margin: 18px 4px; }
+  #startTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  #startTabs .stab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; margin: 0; border-radius: 14px; }
+  #startTabs .stab .si { font-size: 30px; line-height: 1.1; }
+  #startTabs .stab small { font-weight: 400; font-size: 12px; color: var(--mut); }
+  #chalBtn { border-color: rgba(255,210,63,.45); }
   #cityList .big { width: 100%; padding: 11px; font-size: 16px; font-weight: 700; }
   #cityList .cityDel { width: 48px; }
   .cityRow { display: flex; gap: 6px; }
@@ -156,7 +169,7 @@
   <div class="grp" id="speeds" title="Game speed (Space pauses)">
     <button data-s="0">⏸</button><button data-s="1">▶</button><button data-s="2">⏩</button><button data-s="3">⏭</button>
   </div>
-  <div class="grp" title="Tax rate. Higher taxes bring more money but fewer people want to move in.">
+  <div class="grp" id="taxGrp" title="Tax rate. Higher taxes bring more money but fewer people want to move in.">
     Tax <button id="taxDn">−</button><b id="tax">9%</b><button id="taxUp">+</button>
   </div>
   <div class="grp" id="topBtns">
@@ -216,8 +229,10 @@
     </div>
     <div class="hpage" data-h="grow" hidden>
       <div class="tip"><span>🏙️</span><p><b>Lots of cities.</b> ☰ Menu → 🏙️ My cities opens the drawer to switch cities.</p></div>
+      <div class="tip"><span>👤</span><p><b>Accounts.</b> Everyone who plays on this device can have their own account and cities. Tap your picture at the top to switch.</p></div>
       <div class="tip"><span>🗺️</span><p><b>Maps:</b> Classic, Island, Mountains, Desert or Snow, from Small to Huge.</p></div>
       <div class="tip"><span>⛰️</span><p><b>Land.</b> Buy the plot next door, and raise, lower or dig the ground.</p></div>
+      <div class="tip"><span>🌍</span><p><b>Own it all?</b> Tap 🌍 Explore new land in ⛰️ Land for free new land around your map.</p></div>
       <div class="tip"><span>🗿</span><p><b>Landmarks</b> unlock as you grow. Tourists visit and pay you.</p></div>
       <div class="tip"><span>🎓</span><p><b>Schools</b> turn factories into clean 🔬 labs, and nice areas grow mansions.</p></div>
       <div class="tip"><span>🚌</span><p><b>Transit</b> takes cars off busy roads. The Traffic view shows jams in red.</p></div>
@@ -225,6 +240,7 @@
     <div class="hpage" data-h="fun" hidden>
       <div class="tip"><span>🧊</span><p><b>3D mode.</b> Press 🧊 or V and spin your city around.</p></div>
       <div class="tip"><span>🚶</span><p><b>Walk as a person.</b> In 3D tap 🚶, pick a spot on the map, and walk your streets or swim in the water. The minimap shows where you are.</p></div>
+      <div class="tip"><span>🗺️</span><p><b>Map.</b> Tap 🗺️ for a minimap, or press M for the big map. Everything you build is on it: tap anything to see what it is.</p></div>
       <div class="tip"><span>📷</span><p><b>Photo mode.</b> Press 📷 or P and save a postcard.</p></div>
       <div class="tip"><span>💬</span><p><b>Citizens.</b> Inspect a home to meet people, or 🎥 follow a car.</p></div>
       <div class="tip"><span>🏆</span><p><b>Badges and challenges</b> for ⭐⭐⭐.</p></div>
@@ -235,7 +251,7 @@
       <div class="tip"><span>✋</span><p><b>Move:</b> right-drag, the ✋ tool, or WASD / arrow keys.</p></div>
       <div class="tip"><span>🔍</span><p><b>Zoom:</b> mouse wheel or pinch.</p></div>
       <div class="tip"><span>⌨️</span><p><b>Keys:</b> 1–9 and 0 pick tools, Space pauses, B bulldozes.</p></div>
-      <div class="tip"><span>🧊</span><p><b>In 3D:</b> drag or Q / E spins, R / F tilts, G walks, M opens the map, Shift runs.</p></div>
+      <div class="tip"><span>🧊</span><p><b>In 3D:</b> drag or Q / E spins, R / F tilts, G walks, Space jumps, M opens the map, Shift runs.</p></div>
       <div class="tip"><span>🔊</span><p><b>Sound button:</b> all sounds, effects only, or off.</p></div>
     </div>
     <button class="big primary" id="hClose">Got it!</button>
@@ -244,8 +260,9 @@
 
 <div id="cityDrawer" hidden>
   <div class="dwr">
-    <div class="dhead"><h2>🏙️ My cities</h2><button class="x" id="dX" title="Close">✕</button></div>
+    <div class="dhead"><div class="dtabs"><button id="tabCities" class="on" data-tab="cities">🏙️ My Cities</button><button id="tabChal" data-tab="chal">🏆 Challenges</button></div><button class="x" id="dX" title="Close">✕</button></div>
     <div id="cityList"></div>
+    <div id="chalList" hidden></div>
   </div>
 </div>
 
@@ -256,19 +273,24 @@
     <div id="newSetup" hidden>
       <label>Name your city</label>
       <input id="nameIn" maxlength="24" placeholder="New Immaniville">
+      <div id="nameErr" hidden>🚫 Invalid Name</div>
       <div id="startExtra"></div>
     </div>
     <button class="big primary" id="newBtn">🏗️ Build a new city</button>
     <button class="big" id="setupBack" hidden>← Back</button>
     <div id="startMain">
       <div id="startMore"></div>
-      <button class="big" id="citiesBtn" hidden>🏙️ My cities</button>
+      <div id="startTabs">
+        <button class="big stab" id="citiesBtn"><span class="si">🏙️</span><b>My Cities</b><small id="citiesCount">No cities yet</small></button>
+        <button class="big stab" id="chalBtn"><span class="si">🏆</span><b>Challenges</b><small id="chalCount">Goals and stars</small></button>
+      </div>
       <button class="big" id="sHelp">❓ How to play</button>
     </div>
   </div>
 </div>
 
 <script src="js/core.js"></script>
+<script src="features/accounts.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/input.js"></script>
@@ -279,17 +301,27 @@
 <script src="features/events.js"></script>
 <script src="features/weather.js"></script>
 <script src="features/landmarks.js"></script>
+<script src="features/landmarks2.js"></script>
+<script src="features/waterpark.js"></script>
 <script src="features/wealth.js"></script>
 <script src="features/achievements.js"></script>
 <script src="features/traffic.js"></script>
 <script src="features/transit.js"></script>
+<script src="features/skytrain.js"></script>
 <script src="features/citizens.js"></script>
 <script src="features/policies.js"></script>
 <script src="features/budget.js"></script>
 <script src="features/trade.js"></script>
 <script src="features/scenarios.js"></script>
 <script src="features/sounds.js"></script>
+<script src="features/shops.js"></script>
+<script src="features/buy.js"></script>
+<script src="features/walkmore.js"></script>
+<script src="features/interiors.js"></script>
+<script src="features/indoorfun.js"></script>
+<script src="features/map.js"></script>
 <script src="features/view3d.js"></script>
+<script src="features/share.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -20,8 +20,9 @@ G.ui = {};
 let openCat = '';
 G.buildToolbar = () => {
   const bar = $('tools'); bar.innerHTML = '';
-  const main = G.tools.filter(t => !t.cat && G.toolUnlocked(t) && t.id !== 'pan');
-  const cats = Object.keys(G.CATS).filter(c => G.tools.some(t => t.cat === c));
+  const main = G.tools.filter(t => !t.cat && G.toolUnlocked(t) && t.id !== 'pan' && (!G.viewOnly || t.id === 'inspect'));
+  const cats = G.viewOnly ? [] : Object.keys(G.CATS).filter(c => G.tools.some(t => t.cat === c)); // looking at a shared city: Inspect + Move only
+  if (G.viewOnly) openCat = '';
   const add = (el) => bar.appendChild(el);
   const btn = (icon, name, sub, on, fn, title, locked) => {
     const b = document.createElement('button'); b.className = 'tool' + (on ? ' on' : '') + (locked ? ' locked' : '');
@@ -50,7 +51,7 @@ G.buildToolbar = () => {
 };
 G.on('toolsChanged', () => { if ($('tools')) G.buildToolbar(); });
 G.setTool = id => {
-  if (!G.TOOL[id]) id = 'inspect';
+  if (!G.TOOL[id] || (G.viewOnly && id !== 'pan')) id = 'inspect';
   G.tool = id;
   G.buildToolbar();
   const T = G.TOOL[id];
@@ -204,8 +205,8 @@ G.on('overlaysChanged', () => { if ($('overlay')) buildOverlays(); });
 G.initUI = () => {
   buildOverlays();
   document.querySelectorAll('#speeds button').forEach(b => b.onclick = () => G.setSpeed(+b.dataset.s));
-  $('taxUp').onclick = () => { G.tax = Math.min(20, G.tax + 1); G.recompute(); G.updateUI(); };
-  $('taxDn').onclick = () => { G.tax = Math.max(0, G.tax - 1); G.recompute(); G.updateUI(); };
+  $('taxUp').onclick = () => { if (G.viewOnly) return; G.tax = Math.min(20, G.tax + 1); G.recompute(); G.updateUI(); };
+  $('taxDn').onclick = () => { if (G.viewOnly) return; G.tax = Math.max(0, G.tax - 1); G.recompute(); G.updateUI(); };
   $('overlay').onchange = e => { G.overlay = e.target.value; e.target.blur(); };
   $('dayBtn').onclick = () => { G.dayCycle = !G.dayCycle; $('dayBtn').classList.toggle('on', !G.dayCycle); G.toast(G.dayCycle ? '🌗 Day and night on' : '☀️ Always daytime'); };
   $('sndBtn').onclick = () => { G.sound = !G.sound; $('sndBtn').textContent = G.sound ? '🔊' : '🔇'; };
@@ -218,12 +219,25 @@ G.initUI = () => {
   $('hX').onclick = () => { $('help').hidden = true; };
   $('menu').addEventListener('pointerdown', e => { if (e.target === $('menu')) $('menu').hidden = true; });
   $('help').addEventListener('pointerdown', e => { if (e.target === $('help')) $('help').hidden = true; });
-  $('citiesBtn').onclick = () => G.ui.openCities();
+  $('citiesBtn').onclick = () => G.ui.openCities('cities');
+  $('chalBtn').onclick = () => G.ui.openCities('chal');
+  $('tabCities').onclick = () => G.ui.drawerTab('cities');
+  $('tabChal').onclick = () => G.ui.drawerTab('chal');
   $('dX').onclick = () => G.ui.closeCities();
   $('cityDrawer').addEventListener('pointerdown', e => { if (e.target === $('cityDrawer')) G.ui.closeCities(); });
   addEventListener('keydown', e => { // Esc closes the top-most window
     if (e.key !== 'Escape') return;
-    if (!$('cityDrawer').hidden) G.ui.closeCities(); else if (!$('help').hidden) $('help').hidden = true; else if (!$('menu').hidden) $('menu').hidden = true;
+    // highest z-index wins; on a tie the later one in the page is drawn on top (the start screen can't be closed)
+    let top = null, topZ = -Infinity;
+    document.querySelectorAll('.modal:not(#start), #cityDrawer').forEach(m => {
+      if (m.hidden) return;
+      const z = +getComputedStyle(m).zIndex || 0;
+      if (z >= topZ) { top = m; topZ = z; }
+    });
+    if (!top) return;
+    // the account page can't be closed until someone signs in or picks 🎮 Play as guest (else new cities save as guest)
+    if (top.id === 'acctScreen' && G.accounts && G.accounts.mustPick && G.accounts.mustPick()) return;
+    if (top.id === 'cityDrawer') G.ui.closeCities(); else if (top.id.startsWith('m-')) G.ui.closeModal(top.id.slice(2)); else top.hidden = true;
   });
   $('hClose').onclick = () => { $('help').hidden = true; };
   document.querySelector('#help .htabs').onclick = e => { // How to play tabs
@@ -235,9 +249,17 @@ G.initUI = () => {
   // first tap shows the name, map type and size; the second one builds
   $('newBtn').onclick = () => {
     if ($('newSetup').hidden) { setupOpen(true); return; }
+    if (!G.ui.nameOk()) return;
     G.newCity({ name: $('nameIn').value.trim() || 'New Immaniville' }); $('nameIn').value = '';
   };
   $('setupBack').onclick = () => setupOpen(false);
+  G.ui.nameOk = () => {
+    const el = $('nameIn');
+    const bad = G.badName(el.value); el.classList.toggle('badName', bad); $('nameErr').hidden = !bad;
+    if (bad) { if ($('newSetup').hidden) G.toast('🚫 Invalid Name', 'bad'); el.focus(); }
+    return !bad;
+  };
+  $('nameIn').addEventListener('input', () => { $('nameIn').classList.remove('badName'); $('nameErr').hidden = true; });
   $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('newBtn').click(); });
   $('cityList').onclick = e => {
     const b = e.target.closest && e.target.closest('button'); if (!b) return;
@@ -258,18 +280,32 @@ function setupOpen(on) {
   $('newBtn').textContent = on ? '✅ Start building' : G.cities().length ? '🏗️ Build another city' : '🏗️ Build a new city';
   if (on && window.matchMedia && matchMedia('(pointer: fine)').matches) $('nameIn').focus();
 }
-G.ui.openCities = () => { if (G.cities().length) $('cityDrawer').hidden = false; };
+// The drawer has two tabs that never mix: 🏙️ My Cities (your own cities) and 🏆 Challenges (features/scenarios.js
+// fills #chalList when G.emit('drawerTab', 'chal') fires). Challenge runs are saved apart from cities (js/core.js).
+G.ui.tab = 'cities';
+G.ui.drawerTab = tab => {
+  G.ui.tab = tab === 'chal' ? 'chal' : 'cities';
+  const chal = G.ui.tab === 'chal';
+  $('tabCities').classList.toggle('on', !chal); $('tabChal').classList.toggle('on', chal);
+  $('cityList').hidden = chal; $('chalList').hidden = !chal;
+  if (!chal) renderCities();
+  G.emit('drawerTab', G.ui.tab);
+};
+G.ui.openCities = (tab = 'cities') => { $('cityDrawer').hidden = false; G.ui.drawerTab(tab); };
 G.ui.closeCities = () => { $('cityDrawer').hidden = true; };
 G.showStart = () => {
   const list = G.cities(); $('start').hidden = false;
-  $('citiesBtn').hidden = !list.length; $('citiesBtn').textContent = `🏙️ My cities (${list.length})`;
-  if (!list.length) G.ui.closeCities();
-  $('cityList').innerHTML = list.map(c =>
-    `<div class="cityRow"><button class="big cityGo" data-id="${esc(c.id)}"><b>${c.id === G.cityId ? '▶ ' : ''}${esc(c.name)}</b>` +
-    `<small>👥 ${G.fmt(c.pop || 0)} · 💲${G.fmt(c.money || 0)} · Year ${Math.floor((c.day || 0) / 360) + 1}${c.scn ? ' · 🏆' : ''}${SIZE_NAMES[c.N] ? ' · ' + SIZE_NAMES[c.N] : ''}</small></button>` +
-    `<button class="big cityDel" data-id="${esc(c.id)}" data-act="del" title="Delete ${esc(c.name)}">🗑️</button></div>`).join('');
+  $('citiesCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'city' : 'cities'}` : 'No cities yet';
+  renderCities();
   setupOpen(false);
   G.emit('showStart');
 };
+function renderCities() {
+  const list = G.cities();
+  $('cityList').innerHTML = !list.length ? '<p class="empty">No cities yet. Tap 🏗️ Build a new city to start one!</p>' : list.map(c =>
+    `<div class="cityRow"><button class="big cityGo" data-id="${esc(c.id)}"><b>${c.id === G.cityId ? '▶ ' : ''}${esc(c.name)}</b>` +
+    `<small>👥 ${G.fmt(c.pop || 0)} · 💲${G.fmt(c.money || 0)} · Year ${Math.floor((c.day || 0) / 360) + 1}${SIZE_NAMES[c.N] ? ' · ' + SIZE_NAMES[c.N] : ''}</small></button>` +
+    `<button class="big cityDel" data-id="${esc(c.id)}" data-act="del" title="Delete ${esc(c.name)}">🗑️</button></div>`).join('');
+}
 G.on('begin', () => { $('start').hidden = true; });
 })();

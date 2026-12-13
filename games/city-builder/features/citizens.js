@@ -123,7 +123,14 @@ function findStreets() {
 }
 G.on('day', d => { if (d % 2 === 0) findStreets(); });
 G.on('begin', () => { walkers = []; findStreets(); });
-const SHIRTS = [[230, 80, 80], [80, 140, 230], [250, 200, 60], [120, 200, 120], [200, 120, 220], [250, 150, 80]];
+const SHIRTS = [[230, 80, 80], [80, 140, 230], [250, 200, 60], [120, 200, 120], [200, 120, 220], [250, 150, 80], [245, 245, 245], [60, 62, 70], [40, 110, 120], [170, 40, 60]];
+// people look different: skin, trousers / skirt and hair colours
+const SKIN = [[248, 216, 188], [236, 194, 152], [208, 154, 112], [164, 112, 78], [112, 74, 52]];
+const PANTS = [[52, 62, 94], [40, 42, 50], [96, 84, 70], [64, 96, 146], [128, 116, 104], [150, 60, 80]];
+const HAIR = [[32, 26, 22], [74, 48, 32], [150, 110, 62], [222, 192, 124], [128, 128, 132], [160, 70, 40]];
+const pickOf = a => a[(Math.random() * a.length) | 0];
+const PGAP = .14; // room between two people walking one behind the other
+const KEEP = 2.5; // people keep to the right of the pavement, so two walking towards each other pass side by side
 function updateWalkers(dt) {
   if (!G.playing) return;
   const day = G.light.f > .35, target = day ? Math.min(60, (streets.length / 2) | 0) : Math.min(8, streets.length >> 3);
@@ -132,13 +139,20 @@ function updateWalkers(dt) {
     const a = streets[(Math.random() * streets.length) | 0], nb = G.roadNbrs(a); if (!nb.length) continue;
     const home = homes[(Math.random() * homes.length) | 0];
     walkers.push({ a, b: nb[(Math.random() * nb.length) | 0], p: Math.random(), sp: .35 + Math.random() * .2, side: Math.random() < .5 ? 1 : -1,
-      life: 25 + Math.random() * 30, home, k: (Math.random() * Math.max(1, G.residents(G.map[home]))) | 0, c: SHIRTS[(Math.random() * SHIRTS.length) | 0], gone: false });
+      life: 25 + Math.random() * 30, home, k: (Math.random() * Math.max(1, G.residents(G.map[home]))) | 0, c: SHIRTS[(Math.random() * SHIRTS.length) | 0], skin: pickOf(SKIN), pants: pickOf(PANTS), hair: pickOf(HAIR), gone: false });
+    const nw = walkers[walkers.length - 1]; // don't appear right on top of someone
+    if (walkers.some(o => o !== nw && o.a === nw.a && o.b === nw.b && o.side === nw.side && Math.abs(o.p - nw.p) < PGAP)) walkers.pop();
   }
   const mult = G.speed ? Math.min(2.2, G.SPEEDS[G.speed]) : 0;
+  // people on the same bit of pavement going the same way don't walk through each other: the one behind slows down
+  const lanes = new Map(), NN = G.N * G.N;
+  for (const w of walkers) { const key = (w.a * NN + w.b) * 2 + (w.side > 0 ? 1 : 0); let l = lanes.get(key); if (!l) lanes.set(key, l = []); l.push(w); }
+  for (const l of lanes.values()) if (l.length > 1) { l.sort((x, y) => y.p - x.p); for (let k = 1; k < l.length; k++) l[k].lim = l[k - 1].p - PGAP; }
   walkers = walkers.filter(w => {
     if (G.map[w.a].b !== 'road' || G.map[w.b].b !== 'road') { w.gone = true; return false; }
     w.life -= dt * mult; if (w.life <= 0 || walkers.length > target + 10) { w.gone = true; return false; }
-    w.p += dt * w.sp * mult;
+    const lim = w.lim; w.lim = undefined;
+    w.p = lim === undefined ? w.p + dt * w.sp * mult : Math.max(w.p, Math.min(w.p + dt * w.sp * mult, lim));
     while (w.p >= 1) {
       w.p -= 1; const nb = G.roadNbrs(w.b); if (!nb.length) { w.gone = true; return false; }
       const fwd = nb.filter(n => n !== w.a), ch = fwd.length ? fwd : nb;
@@ -151,22 +165,31 @@ function walkerWorld(w) {
   const N = G.N, ax = w.a % N, ay = (w.a / N) | 0, bx = w.b % N, by = (w.b / N) | 0, p = w.p;
   const gx = ax + (bx - ax) * p, gy = ay + (by - ay) * p, h = G.map[w.a].h + (G.map[w.b].h - G.map[w.a].h) * p;
   const x = (gx - gy) * HW, y = (gx + gy) * HH - h * G.EL;
-  const dx = (bx - ax - (by - ay)) * HW, dy = (bx - ax + by - ay) * HH, len = Math.hypot(dx, dy) || 1, lane = 11.5 * w.side;
+  const dx = (bx - ax - (by - ay)) * HW, dy = (bx - ax + by - ay) * HH, len = Math.hypot(dx, dy) || 1, lane = 11.5 * w.side - KEEP;
   return [x - dy / len * lane, y + dx / len * lane * .5];
 }
 G.on('sprites', list => {
   if (!walkers.length || G.cam.z < .45) return;
-  const N = G.N, { ctx, sh } = G.gfx;
+  const N = G.N, { ctx, sh, blob } = G.gfx;
   for (const w of walkers) {
     const ax = w.a % N, ay = (w.a / N) | 0, bx = w.b % N, by = (w.b / N) | 0;
-    list.push({ gx: ax + (bx - ax) * w.p, gy: ay + (by - ay) * w.p, draw: () => {
-      const [x, y] = walkerWorld(w), st = Math.sin(G.time * 9 + w.life) * 1.2;
-      ctx.strokeStyle = sh([50, 50, 70]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - .8, y - 3); ctx.lineTo(x - .8 + st * .5, y); ctx.moveTo(x + .8, y - 3); ctx.lineTo(x + .8 - st * .5, y); ctx.stroke();
-      ctx.fillStyle = sh(w.c); ctx.fillRect(x - 1.6, y - 6.5, 3.2, 3.8);
-      ctx.fillStyle = sh([240, 200, 170]); ctx.beginPath(); ctx.arc(x, y - 8, 1.5, 0, 7); ctx.fill();
-    } });
+    list.push({ gx: ax + (bx - ax) * w.p, gy: ay + (by - ay) * w.p, draw: () => drawPerson(ctx, sh, blob, w) });
   }
 });
+// a person: legs that step while walking, a body with swinging arms, a head and hair (fewer parts when zoomed out)
+function drawPerson(ctx, sh, blob, w) {
+  const [x, y] = walkerWorld(w), st = G.speed ? Math.sin(G.time * 9 + w.life) : 0, skin = w.skin || [240, 200, 170];
+  blob(x, y, 1.7, 8);
+  ctx.beginPath(); // legs
+  for (const s of [-1, 1]) { const fx = x + s * .65 + s * st * .9; ctx.moveTo(x + s * .65 - .55, y - 4.2); ctx.lineTo(x + s * .65 + .55, y - 4.2); ctx.lineTo(fx + .55, y); ctx.lineTo(fx - .55, y); ctx.closePath(); }
+  ctx.fillStyle = sh(w.pants || [50, 50, 70]); ctx.fill();
+  ctx.beginPath(); // body, and arms swinging the other way to the legs
+  ctx.moveTo(x - 1.5, y - 4); ctx.lineTo(x - 1.8, y - 7.4); ctx.quadraticCurveTo(x, y - 8.3, x + 1.8, y - 7.4); ctx.lineTo(x + 1.5, y - 4); ctx.closePath();
+  if (G.cam.z >= .8) for (const s of [-1, 1]) { const hx = x + s * 2.1 - s * st * .8; ctx.moveTo(x + s * 1.5, y - 7.4); ctx.lineTo(x + s * 2.3, y - 7.2); ctx.lineTo(hx + s * .4, y - 4.4); ctx.lineTo(hx - s * .4, y - 4.6); ctx.closePath(); }
+  ctx.fillStyle = sh(w.c); ctx.fill();
+  ctx.fillStyle = sh(skin); ctx.beginPath(); ctx.arc(x, y - 9.3, 1.45, 0, 6.2832); ctx.fill();
+  if (G.cam.z >= 1 && w.hair) { ctx.fillStyle = sh(w.hair); ctx.beginPath(); ctx.arc(x, y - 9.5, 1.55, Math.PI * .95, Math.PI * 2.05); ctx.fill(); }
+}
 
 // ---------- clicking on cars / people, citizen card, follow ----------
 let follow = null, bar = null;

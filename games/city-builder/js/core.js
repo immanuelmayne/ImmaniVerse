@@ -63,12 +63,34 @@ G.inb = (x, y) => x >= 0 && y >= 0 && x < G.N && y < G.N;
 G.xy = i => [i % G.N, (i / G.N) | 0];
 G.isZone = b => b === 'R' || b === 'C' || b === 'I';
 G.anchorOf = i => { const t = G.map[i]; return t && t.b === 'part' ? t.p : i; };
+// city names: no rude or potty words (also catches p00py, p.o.o.p, poooop)
+const RUDE_PART = ['poop', 'fart', 'butth', 'fuck', 'fuk', 'shit', 'bitch', 'cunt', 'asshole', 'bastard', 'damn', 'crap', 'piss', 'wank', 'twat',
+  'slut', 'whore', 'porn', 'nazi', 'penis', 'vagina', 'boob', 'nigg', 'fag', 'retard', 'dildo', 'stupid', 'idiot', 'diarrh', 'vomit', 'barf', 'booger', 'snot'];
+const RUDE_WORD = ['poo', 'poos', 'pee', 'pees', 'peepee', 'wee', 'weewee', 'butt', 'butts', 'bum', 'bums', 'ass', 'arse', 'dick', 'cock', 'sex', 'sexy', 'tit', 'tits',
+  'turd', 'turds', 'dumb', 'hell', 'suck', 'sucks', 'loser', 'puke', 'pooh', 'toot', 'stinky', 'smelly', 'dork', 'nerd'];
+// real names and places that happen to hide a rude part (Scunthorpe, Matsushita, Harshit, Saltwater...) - cut out before checking
+// no lookbehind here: older iPad Safari (before 16.4) cannot read it and the whole game would fail to start
+const SAFE_PART = /scunthorp|([aeiou])shita|s+h+i+t+a+k+e|[kr]shit|fuku|farthing|twater|scrap|peniston|nazi[ramh]|fag[ai]n|barf(?:ord|ield)/g;
+const rx = w => new RegExp(w.split('').map(c => c + '+').join(''));
+const RUDE_P = RUDE_PART.map(rx), RUDE_W = RUDE_WORD.map(w => new RegExp('^' + rx(w).source + '$'));
+G.badName = name => {
+  const s = String(name || '').toLowerCase().replace(/[0@4]/g, c => ({ 0: 'o', '@': 'a', 4: 'a' })[c]).replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[5$]/g, 's').replace(/7/g, 't');
+  const words = s.split(/[^a-z]+/).filter(Boolean);
+  // rude parts only count inside one word, but tiny pieces stick together (p.o.o.p, fu ck, shi t, sc unt)
+  const groups = [];
+  let glue = false;
+  for (const w of words) { if (groups.length && (glue || w.length === 1)) groups[groups.length - 1] += w; else groups.push(w); glue = w.length <= 2; }
+  const rudePart = g => { const cut = g.replace(SAFE_PART, (m, v) => (v || '') + '-'); return RUDE_P.some(r => r.test(cut)); };
+  return groups.some(rudePart) || words.concat(groups).some(w => RUDE_W.some(r => r.test(w)));
+};
 G.dateText = () => `${G.MONTHS[Math.floor(G.day / 30) % 12]} ${G.day % 30 + 1}, Year ${Math.floor(G.day / 360) + 1}`;
 
 G.RES = [0, 12, 40, 110]; G.CJOB = [0, 8, 25, 60]; G.IJOB = [0, 12, 30, 70];
 G.MAXLVL = 3;
 G.MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-G.SPEEDS = [0, 1, 3, 8]; G.DAY_SEC = 0.5;
+G.SPEEDS = [0, 1, 3, 8]; G.DAY_SEC = 6; // one day = one full day/night cycle (6 seconds at normal speed)
+// time of day 0..24: each new day starts at sunrise (6 AM)
+G.hour = () => (6 + Math.min(1, Math.max(0, G.acc / G.DAY_SEC)) * 24) % 24;
 G.MOVE_IN_FEE = 5;
 G.START_DAY = 90; // new cities start on Apr 1 (spring), Year 1
 G.LVNAMES = { R: ['Zoned lot', 'Cottage', 'Townhouse', 'Apartment Tower'], C: ['Zoned lot', 'Corner Shop', 'Office Block', 'Skyscraper'],
@@ -261,9 +283,20 @@ G.levelCap = (t, i) => {
   return G.filter('levelCap', cap, t, i);
 };
 
+// buildings grow 24 times a day (once every game hour), so cities build fast
+G.GROW_PER_DAY = 24;
+G.growTick = () => { G.recompute(); G.grow(); G.recompute(); };
 G.simDay = () => {
   G.day++;
   G.recompute();
+  G.grow();
+  G.fires();
+  G.emit('day', G.day);
+  if (G.day % 30 === 0) G.monthEnd();
+  G.recompute();
+  G.emit('afterDay', G.day);
+};
+G.grow = () => {
   const S = G.S, map = G.map, near = G.near;
   const dem = { R: S.demR, C: S.demC, I: S.demI };
   for (let i = 0; i < G.N * G.N; i++) {
@@ -284,11 +317,6 @@ G.simDay = () => {
       G.setLevel(i, t.lvl - 1);
     }
   }
-  G.fires();
-  G.emit('day', G.day);
-  if (G.day % 30 === 0) G.monthEnd();
-  G.recompute();
-  G.emit('afterDay', G.day);
 };
 
 // change a zone's level (pays the move-in fee for new residents)
@@ -468,6 +496,7 @@ G.fail = (msg, quiet) => {
 };
 G.applyTool = (i, dragging) => {
   if (i < 0) return false;
+  if (G.viewOnly && G.tool !== 'inspect') return false; // a shared city is only for looking (features/share.js)
   const T = G.TOOL[G.tool];
   if (!T || G.tool === 'pan') return false;
   if (G.tool === 'inspect') { G.sel = G.anchorOf(i); G.renderInfo(); return true; }
@@ -528,10 +557,60 @@ G.earn = (amount, i = -1, label) => {
 G.SAVE_KEY = 'city-builder-save-v1'; // the old one-city save; moved into a slot the first time the game opens
 G.CITIES_KEY = 'city-builder-cities';
 G.cityKey = id => 'city-builder-city-' + id;
+// Challenge runs (features/scenarios.js) are kept apart from your own cities: their own slots (city-builder-run-<id>)
+// and their own list (city-builder-runs, each entry has scn = the challenge id). A city with G.ext.scenario saves there,
+// so challenges never show up in 🏙️ My cities and never overwrite one of your cities.
+G.RUNS_KEY = 'city-builder-runs';
+G.runKey = id => 'city-builder-run-' + id;
+G.RUNS_MOVED_KEY = 'city-builder-runs-moved'; // set once old saves were checked for challenge runs
 G.cityId = null;
+G.lastCityId = null; // the last one of your own cities (not a challenge) that was played
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const readList = () => { try { const l = JSON.parse(localStorage.getItem(G.CITIES_KEY)); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
-const writeList = l => { try { localStorage.setItem(G.CITIES_KEY, JSON.stringify(l)); } catch (e) { } };
+const writeList = l => { try { localStorage.setItem(G.CITIES_KEY, JSON.stringify(l)); return true; } catch (e) { return false; } };
+const readRuns = () => { try { const l = JSON.parse(localStorage.getItem(G.RUNS_KEY)); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const writeRuns = l => { try { localStorage.setItem(G.RUNS_KEY, JSON.stringify(l)); return true; } catch (e) { return false; } };
+G.isRun = () => !!(G.ext && G.ext.scenario && G.ext.scenario.id); // is the city being played a challenge?
+// Older versions saved challenge runs in the normal city list. Move them (slot and all) into the challenge list.
+// Entries marked scn are always checked; every slot is looked at once (then RUNS_MOVED_KEY is set). Nothing is deleted
+// unless its copy AND the challenge list that points to it were written first.
+function moveRuns() {
+  const cities = readList(); let full = false;
+  try { full = !localStorage.getItem(G.RUNS_MOVED_KEY); } catch (e) { return 0; }
+  if (!cities.length) { if (full) try { localStorage.setItem(G.RUNS_MOVED_KEY, '1'); } catch (e) { } return 0; }
+  const runs = readRuns(), keep = [], copied = []; let moved = 0, ok = true;
+  for (const c of cities) {
+    if (!c || !(c.scn || full)) { keep.push(c); continue; }
+    let raw = null, scn = null;
+    try { raw = localStorage.getItem(G.cityKey(c.id)); const d = raw && JSON.parse(raw); scn = d && d.ext && d.ext.scenario && d.ext.scenario.id; } catch (e) { }
+    if (!scn) { keep.push(c); continue; }
+    try { localStorage.setItem(G.runKey(c.id), raw); } catch (e) { ok = false; keep.push(c); continue; }
+    copied.push(c.id);
+    const r = Object.assign({}, c, { scn: String(scn) });
+    for (let k = runs.length - 1; k >= 0; k--) if (runs[k].id === c.id) runs.splice(k, 1);
+    runs.push(r); moved++;
+  }
+  if (moved) {
+    if (!writeRuns(runs)) { // no room for the challenge list: take the copies back, everything stays where it was
+      for (const id of copied) try { localStorage.removeItem(G.runKey(id)); } catch (e) { }
+      return 0;
+    }
+    // the old slots go only once the city list no longer shows them (if that fails they stay in both lists: nothing lost)
+    if (writeList(keep)) for (const id of copied) try { localStorage.removeItem(G.cityKey(id)); } catch (e) { }
+    else ok = false;
+  }
+  if (full && ok) try { localStorage.setItem(G.RUNS_MOVED_KEY, '1'); } catch (e) { }
+  if (moved && G.lastCityId && !keep.some(c => c && c.id === G.lastCityId)) G.lastCityId = null;
+  return moved;
+}
+G.moveRuns = moveRuns;
+// challenge runs, newest first: [{ id, scn, name, pop, day, money, N, stars, done, t }]
+G.runs = () => { G.cities(); return readRuns().sort((a, b) => b.t - a.t); };
+G.deleteRun = id => {
+  try { localStorage.removeItem(G.runKey(id)); } catch (e) { }
+  writeRuns(readRuns().filter(c => c.id !== id));
+  if (G.cityId === id) { G.cityId = null; G.playing = false; }
+};
 G.cities = () => {
   try { // move the old one-city save into the list
     const old = localStorage.getItem(G.SAVE_KEY);
@@ -539,11 +618,13 @@ G.cities = () => {
       const d = JSON.parse(old), id = newId();
       if (d && d.tiles) {
         localStorage.setItem(G.cityKey(id), old);
-        writeList([...readList(), { id, name: d.cityName, pop: 0, day: d.day, money: d.money, N: d.N || 48, t: Date.now() }]);
+        // no room for the list: undo the copy and keep the old save for next time
+        if (!writeList([...readList(), { id, name: d.cityName, pop: 0, day: d.day, money: d.money, N: d.N || 48, t: Date.now() }])) { localStorage.removeItem(G.cityKey(id)); throw new Error('full'); }
       }
       localStorage.removeItem(G.SAVE_KEY);
     }
   } catch (e) { }
+  moveRuns();
   return readList().sort((a, b) => b.t - a.t);
 };
 G.deleteCity = id => {
@@ -560,25 +641,36 @@ G.serialize = () => {
   return d;
 };
 G.save = () => {
-  if (!G.playing) return false;
+  if (!G.playing || G.viewOnly) return false; // never save someone else's shared city over your own
   if (!G.cityId) G.cityId = newId();
-  const id = G.cityId;
-  try { localStorage.setItem(G.cityKey(id), JSON.stringify(G.serialize())); }
+  const id = G.cityId, run = G.isRun();
+  try { localStorage.setItem(run ? G.runKey(id) : G.cityKey(id), JSON.stringify(G.serialize())); }
   catch (e) {
     console.warn('save failed', e);
     G.toast('💾 There is no room to save. Delete an old city from 🏙️ My cities.', 'bad');
     return false;
   }
-  const l = readList().filter(c => c.id !== id);
-  l.push({ id, name: G.cityName, pop: G.S.pop, day: G.day, money: G.money, N: G.N, scn: !!(G.ext.scenario && G.ext.scenario.id), t: Date.now() });
-  writeList(l);
+  const meta = { id, name: G.cityName, pop: G.S.pop, day: G.day, money: G.money, N: G.N, t: Date.now() };
+  let listed;
+  if (run) {
+    const s = G.ext.scenario;
+    listed = writeRuns(readRuns().filter(c => c.id !== id).concat(Object.assign(meta, { scn: s.id, stars: s.stars || 0, done: !!s.done })));
+  } else {
+    listed = writeList(readList().filter(c => c.id !== id).concat(meta));
+    if (listed) G.lastCityId = id;
+  }
+  if (!listed) { // the city is saved but the list that finds it is not: it would vanish after a reload
+    G.toast('💾 There is no room to save. Delete an old city from 🏙️ My cities.', 'bad');
+    return false;
+  }
   return true;
 };
-G.loadSave = id => { // the city with this id, or the one being played, or the most recent one
+G.loadSave = id => { // the city or challenge run with this id, or the one being played, or your most recent city
   try {
     id = id || G.cityId || (G.cities()[0] || {}).id;
     if (!id) return null;
-    const d = JSON.parse(localStorage.getItem(G.cityKey(id)));
+    const run = readRuns().some(c => c.id === id);
+    const d = JSON.parse(localStorage.getItem(run ? G.runKey(id) : G.cityKey(id)));
     if (!d || !d.tiles) return null;
     d.id = id;
     if (d.v === 1) { d.N = 48; d.tiles = d.tiles.map(a => [a[0], a[1], TYPES_V1[a[2]] || '', a[3], a[4], a[5], 0, -1]); d.v = 2; }
@@ -593,11 +685,14 @@ G.loadData = d => {
   G.map = d.tiles.map(a => Object.assign(G.newTile(Math.min(99, a[4]) / 100), { water: !!a[0], tree: !!a[1], b: a[2] || '', lvl: a[3], fire: a[5] || 0, h: a[6] || 0, p: a[7] ?? -1 }));
   if (d.owned) for (let i = 0; i < G.N * G.N; i++) G.owned[i] = d.owned.charCodeAt(i) === 49 ? 1 : 0;
   G.ext = d.ext || {};
+  if (!G.viewOnly && !G.isRun()) G.lastCityId = G.cityId;
   if (d.cam) Object.assign(G.cam, d.cam);
+  if (G.fitCam) G.fitCam();
   G.emit('load', d);
   G.begin();
 };
 G.newCity = (opts = {}) => {
+  if (G.viewOnly) return false;
   opts = Object.assign({ name: 'New Immaniville', seed: (Math.random() * 1e9) | 0, size: 48, mapType: 'classic' }, opts);
   opts = G.filter('newCityOpts', opts);
   if (G.playing) G.save(); // keep the city you were playing
@@ -607,6 +702,7 @@ G.newCity = (opts = {}) => {
   G.cityName = opts.name.slice(0, 24); G.money = 25000; G.day = G.START_DAY; G.tax = 9; G.msIdx = 0; G.acc = 0; G.moveIns = 0;
   G.genMap(opts.seed, opts);
   G.cam.x = 0; G.cam.y = (G.N - 1) * G.HH; G.cam.z = Math.min(1.1, Math.max(.6, (G.W || 1200) / 1400));
+  if (G.fitCam) G.fitCam();
   G.emit('newCity', opts); // features set up G.ext.<feature>, ownership, scenario goals...
   G.begin();
   G.toast(G.filter('welcomeText', `🏗️ Welcome to ${G.cityName}! Draw a road 🛣️, zone Homes 🏠 next to it, then build a ⚡ Power Plant.`));
